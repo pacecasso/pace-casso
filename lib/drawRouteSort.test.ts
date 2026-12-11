@@ -51,6 +51,7 @@ const logo = rankDrawRoutes([
   { km: 21.2, score: 0.81 },
 ]);
 assert.strictEqual(pickIndex(logo), 3, "best match under 25 km");
+assert.strictEqual(pickIndex(logo, true), 0, "the runner chose best quality or a distance: the best match keeps the star");
 assert.deepStrictEqual(sortDrawRoutes(logo, "best", pickIndex(logo)).map((r) => r.route.km), [21.2, 50.0, 45.1, 23.0], "the star leads");
 assert.deepStrictEqual(sortDrawRoutes(logo, "distance", pickIndex(logo)).map((r) => r.route.km), [21.2, 23.0, 45.1, 50.0]);
 assert.strictEqual(pickIndex(ranked), 0, "the best match is short enough: it keeps the star");

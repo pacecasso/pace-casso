@@ -66,7 +66,7 @@ function extFor(b64: string): string {
 }
 
 type Claim = {
-  job: { id: string; imageBase64: string; mode?: "sketch" | "lineart" | null; words?: string | null } | null;
+  job: { id: string; imageBase64: string; mode?: "sketch" | "lineart" | null; words?: string | null; targetKm?: number | null } | null;
   flagUrl: string | null;
 };
 
@@ -210,7 +210,13 @@ async function oldEngine(img: string, dir: string): Promise<EngineResult> {
  * MAX_ROUTES goes to the page, best match first, and the runner sorts them
  * by best or by distance.
  */
-async function geometryEngine(img: string, dir: string, lineart = false, words: string | null = null): Promise<EngineResult> {
+async function geometryEngine(
+  img: string,
+  dir: string,
+  lineart = false,
+  words: string | null = null,
+  targetKm: number | null = null,
+): Promise<EngineResult> {
   const out = path.join(dir, "geo");
   // --words: the name the sketch step read, for the short version's letters (the site keeps it to A-Z 0-9 & and spaces)
   const args = [
@@ -221,6 +227,8 @@ async function geometryEngine(img: string, dir: string, lineart = false, words: 
     "--text=keep",
     ...(lineart ? ["--lineart"] : []),
     ...(lineart && words ? [`--words=${words}`] : []),
+    // the runner asked for a specific distance (Dec 11); without it the engine goes for best quality at any length
+    ...(typeof targetKm === "number" && Number.isFinite(targetKm) ? [`--km=${targetKm}`] : []),
   ];
   const code = await run(PY, args, path.join(dir, "geo.log"));
   const file = path.join(out, "routes.json");
@@ -288,7 +296,7 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     return;
   }
   const { code, routes, note, subject } =
-    ENGINE === "old" ? await oldEngine(img, dir) : await geometryEngine(img, dir, job.mode === "lineart", job.words ?? null);
+    ENGINE === "old" ? await oldEngine(img, dir) : await geometryEngine(img, dir, job.mode === "lineart", job.words ?? null, job.targetKm ?? null);
   const post = await fetch(`${SITE}/api/draw-job/worker`, {
     method: "POST",
     headers: auth,

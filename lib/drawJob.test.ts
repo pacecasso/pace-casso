@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { cleanLineArt, cleanLineArts, cleanRoutes, cleanWords, MAX_LINE_ART_B64, MAX_LINE_ARTS, MAX_WORDS } from "./drawJob";
+import { cleanLineArt, cleanLineArts, cleanRoutes, cleanTargetKm, cleanWords, MAX_LINE_ART_B64, MAX_LINE_ARTS, MAX_WORDS } from "./drawJob";
 
 // cleanRoutes: what the worker posts back is trusted only inside the NYC box
 const inside: [number, number] = [40.7, -73.95];
@@ -67,5 +67,13 @@ const lettered = cleanRoutes([
   { km: 1, points: [inside, inside], label: "mark", text: "TW" },
 ]);
 assert.deepStrictEqual(lettered.map((r) => [r.label, r.text]), [["initials", "TW"], ["initials", undefined], ["mark", undefined]]);
+
+// cleanTargetKm: the distance a runner asks for goes to the worker's command line, so it is a plain number in range
+assert.strictEqual(cleanTargetKm(21.0975), 21.1);
+assert.strictEqual(cleanTargetKm(2), 5, "raised to the shortest the engine fits");
+assert.strictEqual(cleanTargetKm(500), 65, "held to the longest");
+assert.strictEqual(cleanTargetKm("20"), null, "not a number");
+assert.strictEqual(cleanTargetKm(Number.NaN), null);
+assert.strictEqual(cleanTargetKm(-3), null);
 
 console.log("drawJob.test.ts OK");

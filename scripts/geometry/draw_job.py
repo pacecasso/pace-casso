@@ -44,19 +44,26 @@ MARK_MAX = 24.0       # the page shows it as "Under 25 km"
 MARK_MIN = 0.15       # the mark must be this share of the drawing's ink, else it is just a frame or a dot
 
 
-def mark_lane(mask, words_mask):
-    """the touched-up drawing without its blue letters, fitted at ~MARK_KM
-    (under MARK_MAX); None when there is too little mark"""
+def mark_mask(mask, words_mask):
+    """the touched-up drawing without its blue letters, re-centred to fill the
+    canvas; None when there is too little mark"""
     from PIL import Image
     from scipy import ndimage as nd
     mark = mask & ~nd.binary_dilation(words_mask, iterations=4)
     if mark.sum() < MARK_MIN * mask.sum(): return None
+    tmp = os.path.join(sys.argv[2], "mark_lineart.png")
+    Image.fromarray(np.where(mark, 0, 255).astype(np.uint8)).save(tmp)
+    return Z.masks_of(tmp)[0]
+
+
+def mark_lane(mask, words_mask):
+    """mark_mask fitted at ~MARK_KM (under MARK_MAX); None when there is too
+    little mark"""
     # the drawing the customer approved, minus its letters, re-centred to fill
     # the canvas (simplifying it a second time mangled it: New Holland's oval
     # with an X became a tree, Oct 31)
-    tmp = os.path.join(sys.argv[2], "mark_lineart.png")
-    Image.fromarray(np.where(mark, 0, 255).astype(np.uint8)).save(tmp)
-    m, _ = Z.masks_of(tmp)
+    m = mark_mask(mask, words_mask)
+    if m is None: return None
     # the joins and the size the parts need push a 20 km target past 25 (Oct 31
     # review: 26.5 and 35.5 km, so the page hid them): aim lower until it fits
     target, res = MARK_KM, None
@@ -189,14 +196,9 @@ def letters_text(words):
     return "".join(w[0] for w in ws)[:SHORT_CHARS] if len(ws) >= 2 else ""
 
 
-def letters_lane(text):
-    """`text` alone in large block letters, under MARK_MAX: a short version
-    that still says whose logo it is (Nov 24 blind review: MAD RIVER had
-    nothing under 48 km and no initials, since there was no mark to set them
-    under; LANYON BOWDLER's short version was its oval with an L and a box,
-    where LB alone reads at 19.5 km)"""
+def letters_masks(text):
+    """`text` alone as one row of block letters: (drawing mask, letters mask)"""
     from PIL import Image, ImageDraw
-    if not text: return None
     g = Z.row_grid(text)
     rows, cols = g.shape
     cell, pad = 40, 20
@@ -206,7 +208,17 @@ def letters_lane(text):
         d.line([(float(x), float(y)) for y, x in s], fill=Z.LETTER_RGB, width=7, joint="curve")
     tmp = os.path.join(sys.argv[2], "letters_lineart.png")
     im.save(tmp)
-    m, wm = Z.masks_of(tmp)
+    return Z.masks_of(tmp)
+
+
+def letters_lane(text):
+    """`text` alone in large block letters, under MARK_MAX: a short version
+    that still says whose logo it is (Nov 24 blind review: MAD RIVER had
+    nothing under 48 km and no initials, since there was no mark to set them
+    under; LANYON BOWDLER's short version was its oval with an L and a box,
+    where LB alone reads at 19.5 km)"""
+    if not text: return None
+    m, wm = letters_masks(text)
     # three sizes, and the one that reads best is kept, not the largest: RIVER
     # at 23.8 km lost its R (match 0.80) where the 22.0 km try read (0.85);
     # CURIOUS swung between 28.8 and 15.9 km on two tries
@@ -222,6 +234,54 @@ def letters_lane(text):
         if c >= WORD_CELL_M and (best is None or match(res) > match(best)): best = res
         target *= 22.5 / res["km"] if res["km"] < SHORT_MIN - 2 else 0.88
     return best
+
+
+NEAR = 0.12           # a route within this share of the asked distance counts as that distance
+NEAR_MIN_KM = 1.5     # ... or within this many km, for short runs
+ASK_MIN, ASK_MAX = 5.0, MAX_KM
+
+
+def fit_near(m, km, words_mask, want=1, tries=5):
+    """up to `want` fits of this drawing that come out at the asked distance
+    (Ralph, Dec 11: the runner chooses BEST QUALITY or a SPECIFIC DISTANCE).
+    The joins make a route longer than its target by a share that differs per
+    drawing, so the target is moved by the miss until the route lands within
+    NEAR of `km`; each further fit starts from another seed, so it is another
+    spot in the city. When none lands, the closest try is returned alone:
+    the runner asked for a distance and gets the nearest thing to it, with
+    its real length on the card."""
+    tol = max(NEAR_MIN_KM, NEAR * km)
+    target, seed, found, closest = km, 1, [], None
+    for _ in range(tries):
+        res = F.fit_lane(m, target, "keep", seed=seed, words_mask=words_mask)
+        if res is None: break
+        miss = res["km"] - km
+        print(f"  asked {km:g} km: target {target:.1f} seed {seed} -> {res['km']} km, match {match(res):.3f}")
+        if closest is None or abs(miss) < abs(closest["km"] - km): closest = res
+        if abs(miss) <= tol:
+            found.append(res); seed += 1
+            if len(found) >= want: break
+        else:
+            target *= float(np.clip(km / res["km"], 0.6, 1.6))
+    return found or ([closest] if closest is not None else [])
+
+
+def distance_routes(mask, words_mask, name, km, has_words):
+    """every version for a runner who asked for `km`: the drawing as it is
+    (two spots), and for a drawing with words also the picture alone and one
+    word of the name alone, each fitted to that same distance"""
+    out = [("near", r) for r in fit_near(mask, km, words_mask, want=2 if not has_words else 1)]
+    if has_words:
+        m = mark_mask(mask, words_mask)
+        if m is not None:
+            out += [("mark", r) for r in fit_near(m, km, None)]
+        text = letters_text(name)
+        if text:
+            lm, lwm = letters_masks(text)
+            for r in fit_near(lm, km, lwm):
+                r["text"] = text
+                out.append(("letters", r))
+    return out
 
 
 def match(res):
@@ -241,6 +301,9 @@ def main():
     lineart = "--lineart" in sys.argv[3:]
     # the name read off the upload at the drawing step, for the short version's letters
     name = next((a.split("=", 1)[1] for a in sys.argv[3:] if a.startswith("--words=")), "")
+    # --km=N: the runner asked for a specific distance; without it, best quality at any length
+    ask = next((a.split("=", 1)[1] for a in sys.argv[3:] if a.startswith("--km=")), "")
+    ask = float(np.clip(float(ask), ASK_MIN, ASK_MAX)) if ask else None
     if lineart:
         text_mode = "keep"              # the letters are already lines in the drawing
         F.STYLE, F.OUTLINE_W = "line", 1e9   # every line is one centre line, no size floor
@@ -271,6 +334,9 @@ def main():
         mask, F.PARTS = P.ink_parts(src)
         lanes = LANES
     results, notes, seen = [], [], set()
+    if ask is not None:
+        results = distance_routes(mask, words_mask, name, ask, bool(lineart and words))
+        lanes = []
     for label, km in lanes:
         res = F.fit_lane(mask, km, text_mode, words_mask=words_mask)
         if res is None: continue
@@ -281,7 +347,7 @@ def main():
         if key in seen: continue          # a bumped lane can duplicate another
         seen.add(key)
         results.append((label, res))
-    if lineart and words:
+    if lineart and words and ask is None:
         # a run under 25 km: lettering needs 30+ km, so the short version is the
         # mark alone, redrawn coarser so its parts stay a few blocks wide
         # (Oct 31 blind customer review: "$10-20 for a recognisable sub-25 km
@@ -317,8 +383,8 @@ def main():
     # Nike, 59 km, had the messiest "IT"); the page can re-sort by distance
     results = sorted(results, key=lambda r: -match(r[1]))[:MAX_ROUTES]
     routes = []
-    for label, res in results:
-        F.save(res, out, label, label)
+    for k, (label, res) in enumerate(results):
+        F.save(res, out, label if ask is None else f"{label}{k}", label)
         routes.append({"km": res["km"], "label": label, "score": round(match(res), 3),
                        "points": [[float(F.C.lat[n]), float(F.C.lng[n])] for n in res["route"]]})
         if res.get("text"): routes[-1]["text"] = res["text"]

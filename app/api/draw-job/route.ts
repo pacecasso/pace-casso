@@ -1,7 +1,7 @@
 import { rateLimitAllow } from "../../../lib/mapboxRateLimit";
 import { shieldExpensiveRoute, trustedClientIp } from "../../../lib/apiShield";
 import { jobStoreConfigured } from "../../../lib/routeJobStore";
-import { cleanWords, DRAW_MODES, enqueue, loadDrawJob, newDrawJobId, saveDrawJob, type DrawJob } from "../../../lib/drawJob";
+import { cleanTargetKm, cleanWords, DRAW_MODES, enqueue, loadDrawJob, newDrawJobId, saveDrawJob, type DrawJob } from "../../../lib/drawJob";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Too many uploads - try again in a minute." }, { status: 429 });
   }
   if (!jobStoreConfigured()) return Response.json({ error: "job store not configured" }, { status: 503 });
-  let body: { imageBase64?: unknown; email?: unknown; mode?: unknown; words?: unknown };
+  let body: { imageBase64?: unknown; email?: unknown; mode?: unknown; words?: unknown; goal?: unknown; targetKm?: unknown };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -34,12 +34,17 @@ export async function POST(req: Request) {
       : null;
   const mode = DRAW_MODES.find((m) => m === body.mode);
   const words = cleanWords(body.words);
+  // best quality at any length, or routes fitted to a distance (a sketch job draws no route)
+  const targetKm = body.goal === "distance" ? cleanTargetKm(body.targetKm) : null;
+  const goal = mode === "sketch" ? null : targetKm ? ("distance" as const) : body.goal === "best" ? ("best" as const) : null;
   const job: DrawJob = {
     kind: "draw",
     ...(mode ? { mode } : {}),
     // a touched-up drawing comes with the name its sketch job read off the upload;
     // a sketch job with a name is a redraw with the name the person typed
     ...(mode && words ? { words } : {}),
+    ...(goal ? { goal } : {}),
+    ...(goal === "distance" && targetKm ? { targetKm } : {}),
     id: newDrawJobId(),
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -74,6 +79,8 @@ export async function GET(req: Request) {
     // sketch jobs: the name read off the upload, which the page sends on with the touched-up drawing
     words: job.mode === "sketch" && job.status === "done" ? (job.words ?? null) : null,
     left: job.mode === "sketch" && job.status === "done" ? (job.left ?? null) : null,
+    goal: job.goal ?? null,
+    targetKm: job.targetKm ?? null,
     createdAt: job.createdAt,
     subject: job.subject,
     note: job.note ?? null,

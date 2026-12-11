@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     job.claimedAt = Date.now();
     await saveDrawJob(job);
     return Response.json({
-      job: { id: job.id, imageBase64: job.imageBase64, mode: job.mode ?? null, words: job.words ?? null },
+      job: { id: job.id, imageBase64: job.imageBase64, mode: job.mode ?? null, words: job.words ?? null, targetKm: job.targetKm ?? null },
       flagUrl: null,
     });
   }

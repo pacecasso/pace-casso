@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
-import { formatDistance, formatDuration, useRunnerProfile } from "../lib/runnerProfile";
+import { formatDistance, formatDuration, KM_PER_MI, useRunnerProfile, type DistanceUnit } from "../lib/runnerProfile";
 import { drawShareImage } from "../lib/shareImage";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
 
@@ -52,8 +52,21 @@ type Status = {
   routes: Route[];
   /** what could not be offered, e.g. no version under 25 km */
   note?: string | null;
+  /** what the runner chose at the upload step (jobs since Dec 11): best quality, or a distance (targetKm) */
+  goal?: Goal | null;
+  targetKm?: number | null;
   error: string | null;
 };
+
+/**
+ * Ralph, Dec 11: a drawing rarely looks good at a short distance, so the
+ * runner chooses which matters more. "best" = the best-looking routes at
+ * whatever length they need; "distance" = routes fitted to the distance asked.
+ */
+type Goal = "best" | "distance";
+/** the range a runner can ask for, km (TARGET_KM_MIN / TARGET_KM_MAX in lib/drawJob.ts) */
+const ASK_MIN_KM = 5;
+const ASK_MAX_KM = 65;
 
 /**
  * A typed name as the worker letters it: capitals, digits and single spaces
@@ -163,9 +176,32 @@ type Sketch = {
  * test read "the shorter one is for a run you can finish in a morning"
  * above a pick and an "Another take" that was LONGER than the pick.
  */
-function resultsIntro(routes: Route[]): string {
+function resultsIntro(routes: Route[], goal: Goal | null = null, asked = ""): string {
   const count = COUNT_TEXT[routes.length - 1] ?? `${routes.length} versions`;
   const parts = [`${count}, each one continuous run on real streets.`];
+  if (goal === "distance") {
+    parts.push(
+      routes.length > 1
+        ? `You asked for ${asked}, so each is fitted as close to that as the streets allow; ★ is the one that looks most like your picture.`
+        : `You asked for ${asked}, so it is fitted as close to that as the streets allow.`,
+    );
+    if (routes.some((r) => r.label === "mark")) parts.push('"Picture only" is your picture without its words.');
+    const alone = routes.find((r) => r.label === "letters" && r.text);
+    if (alone) parts.push(`One is just "${alone.text}" in large letters.`);
+    parts.push("A drawing usually looks more like the picture with more distance: draw it again with Best quality to see it at the length that suits it.");
+    return parts.join(" ");
+  }
+  if (goal === "best") {
+    if (routes.length > 1) {
+      parts.push(
+        "You asked for best quality: ★ is the one that looks most like your picture, whatever its length. The others are your drawing at other sizes; sort by distance to see the shorter runs.",
+      );
+    }
+    if (routes.some((r) => r.label === "mark")) parts.push('"Picture only" is your picture without its words, which makes a shorter run.');
+    const alone = routes.find((r) => r.label === "letters" && r.text);
+    if (alone) parts.push(`A whole name needs a long run, so one shorter version is just "${alone.text}" in large letters.`);
+    return parts.join(" ");
+  }
   if (routesScored(routes)) {
     // since Nov 9: every size the engine fitted, ranked by its match score
     if (routes.length > 1) {
@@ -272,6 +308,13 @@ export default function DrawFlow() {
   /** which of the worker's drawings is in the editor */
   const [choice, setChoice] = useState(0);
   const [sort, setSort] = useState<DrawSort>("best");
+  /** best quality or a distance of the runner's own; the distance as typed, in `askUnit` */
+  const [goal, setGoal] = useState<Goal>("best");
+  const [ask, setAsk] = useState("");
+  const [askUnit, setAskUnit] = useState<DistanceUnit | null>(null);
+  const unit = askUnit ?? profile.unit;
+  const askKm = Number(ask) * (unit === "mi" ? KM_PER_MI : 1);
+  const askOk = Number.isFinite(askKm) && askKm >= ASK_MIN_KM && askKm <= ASK_MAX_KM;
   /** the file last saved (GPX or share picture), and the card (delivered index) it came from */
   const [saved, setSaved] = useState<{ index: number; name: string; kind: "gpx" | "picture" } | null>(null);
 
@@ -402,6 +445,8 @@ export default function DrawFlow() {
           mode: sketch?.state === "ready" ? "lineart" : undefined,
           // the name read off the picture: the short version is lettered with it or its initials
           words: (sketch?.state === "ready" && sketch.words) || undefined,
+          goal,
+          targetKm: goal === "distance" ? Math.round(askKm * 10) / 10 : undefined,
         }),
       });
       const body = (await res.json()) as { jobId?: string; error?: string };
@@ -426,8 +471,9 @@ export default function DrawFlow() {
     // to another place in the page crashed it (Nov 9, "_leaflet_pos" of a
     // map that had been torn down).
     const ranked = rankDrawRoutes(routes);
-    // the star: the best match short enough to run in one go
-    const pick = pickIndex(ranked);
+    // the star: the best match when the runner chose best quality or a distance;
+    // on jobs from before that choice, the best match short enough to run in one go
+    const pick = pickIndex(ranked, Boolean(status?.goal));
     const place = new Map(sortDrawRoutes(ranked, sort, pick).map((r, at) => [r.index, at]));
     return (
       <div>
@@ -476,7 +522,7 @@ export default function DrawFlow() {
         {status?.status === "done" ? (
           <>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-              {resultsIntro(routes)}
+              {resultsIntro(routes, status.goal ?? null, status.targetKm ? formatDistance(status.targetKm, profile.unit) : "")}
               {status.note ? ` ${status.note}` : ""} Load the GPX into Strava, Garmin or your watch.
             </p>
             {routes.length > 1 ? (
@@ -616,7 +662,8 @@ export default function DrawFlow() {
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
         <strong className="font-semibold text-pace-ink">New York City only for now.</strong> Upload a logo or a
         picture. We turn it into a running route that draws it across New York City streets, and
-        give you up to five versions to choose from, from about 10 km up. Bold shapes with a clear outline work best.
+        give you up to five versions to choose from. You choose what matters more: the best-looking route at
+        whatever length it needs, or a distance of your own. Bold shapes with a clear outline work best.
       </p>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
         We search Manhattan, Brooklyn and Queens for the streets that fit your shape best, so your route may land
@@ -751,6 +798,64 @@ export default function DrawFlow() {
             <LineArtEditor ref={editorRef} file={editorFile} />
           </div>
         ) : null}
+        <fieldset className="max-w-2xl">
+          <legend className="text-sm font-semibold">What matters more?</legend>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["best", "Best quality", "The route that looks most like your picture, at whatever length that takes. Often 20 km or more; a name can need 40."],
+                ["distance", "A specific distance", "A route close to the distance you choose. The shorter it is, the less detail the streets can show."],
+              ] as const
+            ).map(([value, title, text]) => (
+              <label
+                key={value}
+                className={`cursor-pointer rounded-lg border-2 px-3 py-3 transition ${
+                  goal === value ? "border-pace-blue bg-pace-warm" : "border-pace-line bg-pace-white hover:border-pace-blue"
+                }`}
+              >
+                <span className="flex items-center gap-2 font-bebas text-sm tracking-[0.1em]">
+                  <input type="radio" name="draw-goal" value={value} checked={goal === value} onChange={() => setGoal(value)} />
+                  {title}
+                </span>
+                <span className="mt-1 block text-sm font-normal leading-relaxed text-pace-muted">{text}</span>
+              </label>
+            ))}
+          </div>
+          {goal === "distance" ? (
+            <div className="mt-3">
+              <label htmlFor="draw-km" className="text-sm font-semibold">
+                How far do you want to run?
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input
+                  id="draw-km"
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  step="any"
+                  value={ask}
+                  onChange={(e) => setAsk(e.target.value)}
+                  placeholder={unit === "mi" ? "10" : "15"}
+                  className="block w-24 rounded border border-pace-line px-3 py-2 text-sm font-normal"
+                />
+                <select
+                  aria-label="Distance unit"
+                  value={unit}
+                  onChange={(e) => setAskUnit(e.target.value === "mi" ? "mi" : "km")}
+                  className="rounded border border-pace-line px-2 py-2 text-sm font-normal"
+                >
+                  <option value="km">km</option>
+                  <option value="mi">miles</option>
+                </select>
+              </div>
+              {ask && !askOk ? (
+                <p className="mt-2 text-sm text-red-700">
+                  Choose between {formatDistance(ASK_MIN_KM, unit)} and {formatDistance(ASK_MAX_KM, unit)}.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </fieldset>
         <div className="flex max-w-md flex-col gap-4">
           <label className="text-sm font-semibold">
             Email me when it is ready (optional)
@@ -764,7 +869,7 @@ export default function DrawFlow() {
           </label>
           <button
             type="button"
-            disabled={!file || !editorFile || busy}
+            disabled={!file || !editorFile || busy || (goal === "distance" && !askOk)}
             onClick={submit}
             className="pace-btn-primary self-start px-8 disabled:opacity-50"
           >

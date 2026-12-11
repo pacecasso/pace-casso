@@ -40,11 +40,15 @@ export const RUNNABLE_KM = 25;
  * The delivered index of the starred version: the best match of 25 km or
  * less, or the best match overall when every version is longer. The Nov 11
  * blind review: "the starred best match is never one I could run" (it was
- * always the 50 km one with the whole name). Null for unscored (older) jobs.
+ * always the 50 km one with the whole name). With `starBest` the best match
+ * keeps the star whatever its length. Null for unscored (older) jobs.
  */
-export function pickIndex<R extends Sortable>(ranked: RankedRoute<R>[]): number | null {
+export function pickIndex<R extends Sortable>(ranked: RankedRoute<R>[], starBest = false): number | null {
   if (!routesScored(ranked.map((r) => r.route))) return null;
   const byRank = [...ranked].sort((a, b) => a.rank - b.rank);
+  // starBest (Dec 11): the runner chose "best quality" or a distance of their own,
+  // so the star is simply the best match; the 25 km rule is for jobs with no choice
+  if (starBest) return byRank[0].index;
   return (byRank.find((r) => r.route.km <= RUNNABLE_KM) ?? byRank[0]).index;
 }
 
