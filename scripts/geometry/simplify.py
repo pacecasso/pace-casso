@@ -227,6 +227,8 @@ FIGURE = float(os.environ.get("SIMP_FIGURE", "0.2"))   # an enclosed shape this 
 FIGURE_DROP = 0.25   # ... offered when leaving the rest out removes this share of the ink
 FRAME_SOLID = 0.93   # an enclosed shape this convex (a ring, a plate, a shield) is a frame, not a figure
 FRAME_FULL = 0.08    # ... when the ink inside it covers this share of it
+DOTS = int(os.environ.get("SIMP_DOTS", "2"))   # round marks inside a figure redrawn big enough to plot (0 = off)
+DOT_R = 1.0          # ... as loops of this radius, in blocks
 ONE_BODY = os.environ.get("SIMP_ONE_BODY", "1") != "0"   # a one-body mark leads with its plain outline
 
 
@@ -243,8 +245,8 @@ def _fit_canvas(mask, parts):
 
 def figure(mask, parts=None, cells=CELLS):
     """the FIGURE of a mark drawn in outline: the biggest shape its lines
-    enclose, with what is inside it, on a canvas of its own -> (mask, parts),
-    or None. Dec 11 blind review: a cartoon owl in a ring of small words came
+    enclose, with what is inside it, on a canvas of its own -> (mask, parts,
+    dots), or None; dots are extra strokes to add to its drawing. Dec 11 blind review: a cartoon owl in a ring of small words came
     out as a ring of blobs, because every line of the badge was given the same
     weight. A person asked to sketch that logo draws the owl. A ring, plate or
     shield with a picture inside it is a frame: there the figure is the
@@ -269,7 +271,45 @@ def figure(mask, parts=None, cells=CELLS):
     dropped = 1 - keep.sum() / max(mask.sum(), 1)
     print(f"figure: {area[k] / full.sum():.2f} of the mark, solidity {solid:.2f}, leaves out {dropped:.2f} of the ink")
     if dropped < FIGURE_DROP or keep.sum() < c * c: return None
-    return _fit_canvas(keep, parts)
+    dots = []
+    if DOTS > 0:
+        # the figure's DOTS (an owl's eyes): round marks inside it that are too
+        # small to draw even with the figure filling the canvas. simplify()
+        # closes such a ring into a blob and its centre line is a stray tick.
+        # They are what makes the outline an owl and not a ghost, so the
+        # biggest are taken off the mask and drawn as loops just big enough to
+        # come out as a small block of streets.
+        ys, xs = np.nonzero(keep)
+        k2 = HI / (max(np.ptp(ys), np.ptp(xs)) * 1.04 + 3)      # the scale _fit_canvas will apply
+        # a ring drawn with a thin pen arrives as a circle of dashes: group
+        # the ink that lies within a third of a block, and judge each group's hull
+        gl, gn = nd.label(nd.binary_dilation(inside, morphology.disk(max(1, int(0.3 * c / k2)))))
+        dl = np.zeros(gl.shape, np.int32)
+        found = []
+        for i, sl in enumerate(nd.find_objects(gl), 1):
+            part = inside[sl] & (gl[sl] == i)
+            if part.sum() < 3: continue
+            hull = morphology.convex_hull_image(part)
+            h, w = np.ptp(np.nonzero(hull)[0]) + 1, np.ptp(np.nonzero(hull)[1]) + 1
+            a = int(hull.sum())
+            d = 2 * np.sqrt(a / np.pi) * k2 / c                  # diameter in blocks, as it will be drawn
+            if 0.5 <= d <= 2.6 and max(h, w) <= 1.6 * min(h, w) and a >= 0.55 * h * w:
+                dl[sl][hull] = i
+                found.append((a, i, sl))
+        keep = keep.copy()
+        centres = []
+        for a, i, sl in sorted(found, reverse=True)[:DOTS]:
+            centres.append(nd.center_of_mass(dl == i))
+            keep &= ~nd.binary_dilation(dl == i, morphology.disk(2))
+        # where _fit_canvas will put them
+        ys, xs = np.nonzero(keep)
+        h, w = np.ptp(ys) + 1, np.ptp(xs) + 1; sd = int(max(h, w) * 1.04) + 2
+        t = np.linspace(0, 2 * np.pi, 9)
+        for cy, cx in centres:
+            y = (cy - ys.min() + (sd - h) // 2) * HI / sd; x = (cx - xs.min() + (sd - w) // 2) * HI / sd
+            dots.append(np.stack([y + DOT_R * c * np.sin(t), x + DOT_R * c * np.cos(t)], 1))
+        if dots: print(f"figure: {len(dots)} dots redrawn")
+    return (*_fit_canvas(keep, parts), dots)
 
 
 def mark_options(mask, parts, max_len):
@@ -281,7 +321,7 @@ def mark_options(mask, parts, max_len):
     with the figure alone, and the whole mark is the other choice."""
     fig = figure(mask, parts)
     if fig is not None:
-        alone = _mark_options(*fig, max_len)
+        alone = [st + fig[2] for st in _mark_options(fig[0], fig[1], max_len)]
         whole = _mark_options(mask, parts, max_len)
         if alone and alone[0] and not same(alone[0], whole[0]): return [alone[0], whole[0]]
         return whole
