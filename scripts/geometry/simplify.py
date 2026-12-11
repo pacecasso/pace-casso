@@ -227,6 +227,7 @@ FIGURE = float(os.environ.get("SIMP_FIGURE", "0.2"))   # an enclosed shape this 
 FIGURE_DROP = 0.25   # ... offered when leaving the rest out removes this share of the ink
 FRAME_SOLID = 0.93   # an enclosed shape this convex (a ring, a plate, a shield) is a frame, not a figure
 FRAME_FULL = 0.08    # ... when the ink inside it covers this share of it
+ONE_BODY = os.environ.get("SIMP_ONE_BODY", "1") != "0"   # a one-body mark leads with its plain outline
 
 
 def _fit_canvas(mask, parts):
@@ -294,7 +295,15 @@ def _mark_options(mask, parts, max_len):
     if not detail: return [strong]
     cd, cb = cover(mask, detail), cover(mask, strong)
     print(f"cover: detail {cd:.2f}, bold {cb:.2f}")
-    return [strong, detail] if cd < COLLAPSED and cb >= cd + BETTER else [detail, strong]
+    if cd < COLLAPSED and cb >= cd + BETTER: return [strong, detail]
+    # a mark that is ONE body (an anchor, a guitar, a bird): its plain outline
+    # leads when it follows the mark as well with fewer lines. Dec 11 review:
+    # the anchor was shown first as five loose pieces (its thin shaft a centre
+    # line cut off from the flukes) and the customer had to find drawing 2
+    c = HI / CELLS
+    one = ONE_BODY and nd.label(nd.binary_closing(mask, morphology.disk(max(1, int(0.3 * c)))))[1] == 1
+    if one and len(strong) < len(detail) and cb >= cd - 0.03: return [strong, detail]
+    return [detail, strong]
 
 
 def _letters(g, cell, oy, ox):
