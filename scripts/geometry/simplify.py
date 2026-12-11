@@ -223,12 +223,71 @@ def same(a, b, cells=CELLS):
                (rb & nd.binary_dilation(ra, d)).sum() / max(rb.sum(), 1)) >= SAME
 
 
+FIGURE = float(os.environ.get("SIMP_FIGURE", "0.2"))   # an enclosed shape this share of the mark is its figure (0 = off)
+FIGURE_DROP = 0.25   # ... offered when leaving the rest out removes this share of the ink
+FRAME_SOLID = 0.93   # an enclosed shape this convex (a ring, a plate, a shield) is a frame, not a figure
+FRAME_FULL = 0.08    # ... when the ink inside it covers this share of it
+
+
+def _fit_canvas(mask, parts):
+    """crop to the ink and centre it on the HI canvas, as plan.ink_parts does"""
+    ys, xs = np.nonzero(mask)
+    lab = np.where(mask, parts if parts is not None else 1, 0)[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = lab.shape; s = int(max(h, w) * 1.04) + 2
+    sq = np.zeros((s, s), np.int32); sq[(s - h) // 2:(s - h) // 2 + h, (s - w) // 2:(s - w) // 2 + w] = lab
+    m = np.asarray(Image.fromarray(((sq > 0) * 255).astype(np.uint8)).resize((HI, HI), Image.LANCZOS)) > 127
+    p = np.asarray(Image.fromarray(sq.astype(np.uint8)).resize((HI, HI), Image.NEAREST)).astype(np.int32)
+    return m, (np.where(m, np.maximum(p, 1), 0) if parts is not None else None)
+
+
+def figure(mask, parts=None, cells=CELLS):
+    """the FIGURE of a mark drawn in outline: the biggest shape its lines
+    enclose, with what is inside it, on a canvas of its own -> (mask, parts),
+    or None. Dec 11 blind review: a cartoon owl in a ring of small words came
+    out as a ring of blobs, because every line of the badge was given the same
+    weight. A person asked to sketch that logo draws the owl. A ring, plate or
+    shield with a picture inside it is a frame: there the figure is the
+    picture, without the frame."""
+    if FIGURE <= 0 or not mask.any(): return None
+    c = HI / cells
+    pad = int(c)
+    m = _crop(nd.binary_closing(np.pad(mask, pad), morphology.disk(max(1, int(0.15 * c)))), pad)
+    full = nd.binary_fill_holes(m)
+    hl, n = nd.label(full & ~m)
+    if n == 0: return None
+    area = np.bincount(hl.ravel()); area[0] = 0
+    k = int(area.argmax())
+    if area[k] < FIGURE * full.sum(): return None
+    shape = nd.binary_fill_holes(hl == k)
+    inside = mask & nd.binary_erosion(shape, morphology.disk(max(1, int(0.25 * c))))
+    solid = shape.sum() / max(morphology.convex_hull_image(shape).sum(), 1)
+    if solid >= FRAME_SOLID and inside.sum() >= FRAME_FULL * shape.sum():
+        keep = inside
+    else:
+        keep = mask & nd.binary_dilation(shape, morphology.disk(max(2, int(0.35 * c))))
+    dropped = 1 - keep.sum() / max(mask.sum(), 1)
+    print(f"figure: {area[k] / full.sum():.2f} of the mark, solidity {solid:.2f}, leaves out {dropped:.2f} of the ink")
+    if dropped < FIGURE_DROP or keep.sum() < c * c: return None
+    return _fit_canvas(keep, parts)
+
+
 def mark_options(mask, parts, max_len):
     """the drawings of one mark to offer, the one to show first at the front:
     the detailed drawing (simplify) and, when it differs, the bold one. The
     detailed drawing leads unless it has lost the picture and the bold one has
     not (Nov 11: the customer was shown the knot's two stray lines with no
-    other choice and no warning)."""
+    other choice and no warning). A mark with a figure inside a frame leads
+    with the figure alone, and the whole mark is the other choice."""
+    fig = figure(mask, parts)
+    if fig is not None:
+        alone = _mark_options(*fig, max_len)
+        whole = _mark_options(mask, parts, max_len)
+        if alone and alone[0] and not same(alone[0], whole[0]): return [alone[0], whole[0]]
+        return whole
+    return _mark_options(mask, parts, max_len)
+
+
+def _mark_options(mask, parts, max_len):
     detail = simplify(mask, parts, max_len=max_len)
     strong = bold(mask, max_len=max_len)
     if not strong or same(detail, strong): return [detail]
