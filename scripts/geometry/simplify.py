@@ -40,6 +40,7 @@ SMOOTH = float(os.environ.get("SIMP_SMOOTH", "0.3"))  # colour-region smoothing,
 REGION = float(os.environ.get("SIMP_REGION", "3.0"))  # colour regions under this many square blocks are absorbed
 CLOSE = float(os.environ.get("SIMP_CLOSE", "0.2"))  # gaps under twice this many blocks are closed
 REACH = float(os.environ.get("SIMP_REACH", "1.5"))     # thin ink within this many blocks of a solid part is part of its outline
+BAND = float(os.environ.get("SIMP_BAND", "0.5"))       # a colour region with no part wider than twice this many blocks is a band
 MARK_LEN = float(os.environ.get("SIMP_MARK_LEN", "9.0"))  # mark budget (canvas widths) when words are added too
 
 
@@ -98,6 +99,22 @@ def simplify(mask, parts=None, cells=CELLS, max_len=MAX_LEN):
         lp = np.pad(lab, pad)
         sm = np.stack([nd.gaussian_filter((lp == k).astype(float), SMOOTH * c) for k in range(K + 1)])
         lab2 = sm.argmax(0)
+        # a colour BAND under a block wide (a badge's black border round its gold
+        # body, Dec 11: the Star Trek arrowhead) has two edges half a block apart,
+        # and the route ran down each side of the badge twice. A region with no
+        # solid core within REACH blocks is such a band: it is shared out between
+        # its neighbours, so one edge runs down its middle. Points and necks of a
+        # solid region (a star's tips) are within REACH of its core and stay.
+        if BAND > 0:
+            band = np.zeros(lab2.shape, bool)
+            for k in range(1, K + 1):
+                reg = lab2 == k
+                if not reg.any(): continue
+                core = nd.binary_opening(reg, morphology.disk(max(1, int(BAND * c))))
+                band |= reg & ~nd.binary_dilation(core, morphology.disk(max(1, int(REACH * c))))
+            if band.any() and not band.all():
+                idx = nd.distance_transform_edt(band, return_distances=False, return_indices=True)
+                lab2 = lab2[idx[0], idx[1]]
         # regions under ~2 blocks: absorbed by whatever surrounds them
         for _ in range(2):
             small = np.zeros(lab2.shape, bool)
