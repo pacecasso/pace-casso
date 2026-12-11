@@ -1086,6 +1086,18 @@
       footer a:hover {
         color: var(--ink);
       }
+
+      /* touch screens: the footer links were 16 px tall, too small for a thumb */
+      @media (any-pointer: coarse), (max-width: 639px) {
+        footer {
+          line-height: 2.75rem;
+        }
+
+        footer a {
+          display: inline-block;
+          padding: 0 0.4rem;
+        }
+      }
     </style>
   </head>
   <body>

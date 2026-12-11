@@ -258,8 +258,13 @@ body {
   transition: color 0.2s ease;
 }
 
-.pace-link-back:hover {
-  color: var(--ink);
+/* Hover looks only where the pointer can hover: on a touch screen a tapped
+   button kept its hover look (a ghost button stayed black) until something
+   else was tapped. */
+@media (hover: hover) {
+  .pace-link-back:hover {
+    color: var(--ink);
+  }
 }
 
 /* Marketing nav + create flow: comfortable taps on phones */
@@ -268,7 +273,35 @@ body {
   align-items: center;
 }
 
-@media (hover: none) and (pointer: coarse) {
+/* Any touch screen, and any phone-width screen. Not "(hover: none)": Samsung
+   phones with a pen, and Android phones with a mouse attached, report that
+   they can hover, and got the small desktop buttons. */
+@media (any-pointer: coarse), (max-width: 639px) {
+  /* iPhone Safari zooms the whole page in when a field with text under 16 px
+     is tapped, and does not zoom back out afterwards */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  input[type="radio"],
+  input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  /* small controls (tool buttons, sort buttons, text links that are the way
+     forward): big enough for a thumb */
+  .pace-tap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
   .pace-nav-link {
     min-height: 2.75rem;
     padding: 0.25rem 0.65rem;
@@ -340,9 +373,11 @@ body {
   box-shadow: 0 4px 0 rgba(13, 13, 13, 0.12);
 }
 
-.pace-btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 rgba(13, 13, 13, 0.15);
+@media (hover: hover) {
+  .pace-btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 rgba(13, 13, 13, 0.15);
+  }
 }
 
 .pace-btn-primary:active:not(:disabled) {
@@ -384,9 +419,11 @@ body {
     transform 0.25s ease;
 }
 
-.pace-btn-ghost:hover {
-  background: var(--ink);
-  color: var(--white);
+@media (hover: hover) {
+  .pace-btn-ghost:hover {
+    background: var(--ink);
+    color: var(--white);
+  }
 }
 
 .pace-btn-ghost--sm {
@@ -430,10 +467,12 @@ body {
   cursor: pointer;
 }
 
-.pace-toolbar-btn:hover:not(:disabled) {
-  background: var(--panel-gallery);
-  border-color: var(--ink);
-  box-shadow: 0 2px 4px rgba(13, 13, 13, 0.08);
+@media (hover: hover) {
+  .pace-toolbar-btn:hover:not(:disabled) {
+    background: var(--panel-gallery);
+    border-color: var(--ink);
+    box-shadow: 0 2px 4px rgba(13, 13, 13, 0.08);
+  }
 }
 
 .pace-toolbar-btn:active:not(:disabled) {
@@ -466,12 +505,14 @@ body {
     filter 0.2s ease;
 }
 
-.pace-toolbar-btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow:
-    0 5px 0 rgba(13, 13, 13, 0.14),
-    0 8px 16px rgba(255, 184, 0, 0.3);
-  filter: brightness(1.03);
+@media (hover: hover) {
+  .pace-toolbar-btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow:
+      0 5px 0 rgba(13, 13, 13, 0.14),
+      0 8px 16px rgba(255, 184, 0, 0.3);
+    filter: brightness(1.03);
+  }
 }
 
 .pace-toolbar-btn-primary:active:not(:disabled) {

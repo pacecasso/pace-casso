@@ -177,7 +177,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
     <button
       type="button"
       onClick={() => setTool(t)}
-      className={`rounded border px-3 py-1.5 text-xs font-semibold ${
+      className={`pace-tap rounded border px-3 py-1.5 text-xs font-semibold ${
         tool === t ? "border-pace-blue bg-pace-blue text-white" : "border-pace-line bg-pace-white text-pace-ink"
       }`}
     >
@@ -196,7 +196,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
             key={s.label}
             type="button"
             onClick={() => setSize(i)}
-            className={`h-8 w-8 rounded border text-xs font-semibold ${
+            className={`pace-tap h-8 w-8 rounded border text-xs font-semibold ${
               size === i ? "border-pace-blue bg-pace-blue text-white" : "border-pace-line bg-pace-white text-pace-ink"
             }`}
           >
@@ -207,7 +207,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
           type="button"
           onClick={undo}
           disabled={undoCount === 0}
-          className="ml-2 rounded border border-pace-line bg-pace-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+          className="pace-tap ml-2 rounded border border-pace-line bg-pace-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
         >
           Undo
         </button>
@@ -215,7 +215,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
           type="button"
           onClick={reset}
           disabled={!ready}
-          className="rounded border border-pace-line bg-pace-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+          className="pace-tap rounded border border-pace-line bg-pace-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
         >
           Start over
         </button>

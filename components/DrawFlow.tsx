@@ -272,16 +272,45 @@ function download(route: Route, title: string): string {
   return a.download;
 }
 
-/** the share picture: the upload beside its route, saved as a PNG; returns the file's name, or null if it could not be made */
-async function downloadShare(route: Route, title: string, picture: string | null, stats: string): Promise<string | null> {
+/** a phone or tablet: its downloads go to a Files app, not a Downloads folder, and it has a share sheet */
+const onTouchScreen = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
+/**
+ * The share picture: the upload beside its route, as a PNG. On a phone it is
+ * handed to the phone's own share sheet (save to Photos, Instagram, Messages):
+ * a download there lands in the Files app, where nobody looks for a picture.
+ * Everywhere else, and on a phone that cannot share a file, it is downloaded.
+ * Returns the file's name and what was done with it, or null if the picture
+ * could not be made or the share sheet was closed without choosing.
+ */
+async function downloadShare(
+  route: Route,
+  title: string,
+  picture: string | null,
+  stats: string,
+): Promise<{ name: string; kind: "picture" | "shared" } | null> {
   const blob = await drawShareImage(route.points, picture, stats).catch(() => null);
   if (!blob) return null;
+  const name = `pacecasso-${fileSlug(title)}-${route.km.toFixed(1)}km.png`;
+  if (onTouchScreen() && typeof navigator.canShare === "function") {
+    const files = [new File([blob], name, { type: "image/png" })];
+    if (navigator.canShare({ files })) {
+      try {
+        await navigator.share({ files });
+        return { name, kind: "shared" };
+      } catch (e) {
+        // closed without choosing: nothing to report. Anything else (the
+        // picture took too long to make and the tap no longer counts): download it.
+        if ((e as Error).name === "AbortError") return null;
+      }
+    }
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `pacecasso-${fileSlug(title)}-${route.km.toFixed(1)}km.png`;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  return a.download;
+  return { name, kind: "picture" };
 }
 
 /**
@@ -316,7 +345,7 @@ export default function DrawFlow() {
   const askKm = Number(ask) * (unit === "mi" ? KM_PER_MI : 1);
   const askOk = Number.isFinite(askKm) && askKm >= ASK_MIN_KM && askKm <= ASK_MAX_KM;
   /** the file last saved (GPX or share picture), and the card (delivered index) it came from */
-  const [saved, setSaved] = useState<{ index: number; name: string; kind: "gpx" | "picture" } | null>(null);
+  const [saved, setSaved] = useState<{ index: number; name: string; kind: "gpx" | "picture" | "shared"; phone: boolean } | null>(null);
 
   useEffect(() => {
     setUploadThumb(jobId ? loadThumbnail(jobId) : null);
@@ -534,7 +563,7 @@ export default function DrawFlow() {
                     type="button"
                     aria-pressed={sort === m}
                     onClick={() => setSort(m)}
-                    className={`rounded border px-3 py-1.5 font-bebas text-xs tracking-[0.1em] transition ${
+                    className={`pace-tap rounded border px-3 py-1.5 font-bebas text-xs tracking-[0.1em] transition ${
                       sort === m
                         ? "border-pace-blue bg-pace-blue text-white"
                         : "border-pace-line bg-pace-white text-pace-ink hover:border-pace-blue"
@@ -572,7 +601,7 @@ export default function DrawFlow() {
                     <div className="h-[340px] p-2 lg:h-[420px]">
                       <Step5PreviewMap routeLine={r.points} originalArt={NO_ART} showOriginalArt={false} showEndpoints pageScroll slim />
                     </div>
-                    <div className="flex items-center justify-between gap-3 border-t border-pace-line px-4 py-3">
+                    <div className="flex flex-col gap-3 border-t border-pace-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="font-bebas text-sm tracking-[0.1em]">
                           {title}
@@ -590,21 +619,23 @@ export default function DrawFlow() {
                         ) : null}
                       </div>
                       <div className="flex shrink-0 gap-2">
+                        {/* on a phone the title has its own row and the two buttons share the next one:
+                            side by side on a 320 px screen the title broke into four lines */}
                         <button
                           type="button"
                           onClick={async () => {
                             const stats = `${formatDistance(r.km, profile.unit)} · ${formatDuration(r.km * profile.paceSecPerKm)}`;
-                            const name = await downloadShare(r, title, uploadThumb, stats);
-                            if (name) setSaved({ index, name, kind: "picture" });
+                            const done = await downloadShare(r, title, uploadThumb, stats);
+                            if (done) setSaved({ index, ...done, phone: onTouchScreen() });
                           }}
-                          className="pace-btn-ghost pace-btn-ghost--sm"
+                          className="pace-btn-ghost pace-btn-ghost--sm flex-1 sm:flex-none"
                         >
                           Share picture
                         </button>
                         <button
                           type="button"
-                          onClick={() => setSaved({ index, name: download(r, title), kind: "gpx" })}
-                          className="pace-btn-primary px-4 py-2 text-xs"
+                          onClick={() => setSaved({ index, name: download(r, title), kind: "gpx", phone: onTouchScreen() })}
+                          className="pace-btn-primary flex-1 px-4 py-2 text-xs sm:flex-none"
                         >
                           GPX
                         </button>
@@ -625,7 +656,7 @@ export default function DrawFlow() {
                           href={`https://www.google.com/maps/search/?api=1&query=${r.points[0][0]},${r.points[0][1]}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-pace-blue"
+                          className="pace-tap font-semibold text-pace-blue"
                         >
                           See where it starts →
                         </a>
@@ -633,19 +664,31 @@ export default function DrawFlow() {
                     ) : null}
                     {saved?.index === index ? (
                       <p role="status" className="border-t border-pace-line bg-pace-warm px-4 py-3 text-xs leading-relaxed text-pace-ink">
-                        <span className="font-semibold">Downloading {saved.name}</span> - look in your Downloads folder.{" "}
+                        {saved.kind === "shared" ? (
+                          <span className="font-semibold">Your picture is shared.</span>
+                        ) : (
+                          <>
+                            <span className="font-semibold">Downloading {saved.name}</span> -{" "}
+                            {saved.phone
+                              ? "if your phone asks, tap Download. The file goes to the Downloads folder of your Files app."
+                              : "look in your Downloads folder."}
+                          </>
+                        )}{" "}
                         {saved.kind === "gpx"
                           ? "To follow it on a run, import the file as a route in Strava (website: My Routes, Create New Route, then upload) or as a course in Garmin Connect (Training, Courses, Import)."
-                          : "It is a square picture of your logo beside its route, ready to post."}{" "}
-                        If no file arrives, your browser is asking whether this page may download more than one file:
-                        look for a prompt by the address bar and allow it.
+                          : saved.kind === "picture"
+                            ? "It is a square picture of your logo beside its route, ready to post."
+                            : ""}
+                        {saved.kind === "shared" || saved.phone
+                          ? ""
+                          : " If no file arrives, your browser is asking whether this page may download more than one file: look for a prompt by the address bar and allow it."}
                       </p>
                     ) : null}
                   </div>
                 );
               })}
             </div>
-            <a href="/draw" className="mt-8 inline-block text-sm font-semibold text-pace-blue">
+            <a href="/draw" className="pace-tap mt-8 inline-block text-sm font-semibold text-pace-blue">
               Draw another →
             </a>
           </>
@@ -746,7 +789,7 @@ export default function DrawFlow() {
                     autoComplete="off"
                     onChange={(e) => setName(e.target.value)}
                     placeholder="YOUR NAME"
-                    className="block w-56 rounded border border-pace-line px-3 py-2 text-sm font-normal uppercase"
+                    className="block w-56 max-w-full rounded border border-pace-line px-3 py-2 text-sm font-normal uppercase"
                   />
                   <button
                     type="submit"
