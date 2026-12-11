@@ -72,7 +72,7 @@ export default function RunnerProfileEditor({
           }}
           placeholder="6:00"
           aria-label={`Your easy pace, formatted as minutes:seconds per ${profile.unit === "mi" ? "mile" : "kilometer"}`}
-          className="w-16 rounded border border-pace-line bg-pace-white px-1.5 py-1 text-center font-mono text-[12px] text-pace-ink outline-none focus:border-pace-yellow focus:ring-2 focus:ring-pace-yellow/40"
+          className="pace-tap w-16 rounded border border-pace-line bg-pace-white px-1.5 py-1 text-center font-mono text-[12px] text-pace-ink outline-none focus:border-pace-yellow focus:ring-2 focus:ring-pace-yellow/40"
         />
         <span className="font-bebas text-[11px] tracking-[0.12em] text-pace-muted">
           /
@@ -92,7 +92,7 @@ export default function RunnerProfileEditor({
                 role="radio"
                 aria-checked={active}
                 onClick={() => onChange({ ...profile, unit: u })}
-                className={`px-2 py-1 font-bebas text-[11px] tracking-[0.12em] transition ${
+                className={`pace-tap px-2 py-1 font-bebas text-[11px] tracking-[0.12em] transition ${
                   active
                     ? "bg-pace-yellow text-pace-ink"
                     : "bg-pace-white text-pace-muted hover:text-pace-ink"

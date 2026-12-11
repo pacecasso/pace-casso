@@ -1849,9 +1849,15 @@ export default function Step4RouteEditor({
               it · <strong className="text-pace-ink">drag a point</strong> to
               move it · <strong className="text-pace-ink">double-tap</strong>{" "}
               the line to add a point ·{" "}
-              <strong className="text-pace-ink">right-click</strong> (long-press
-              on a phone) for more. Shift+click selects several points;
-              Delete removes them.
+              {/* a phone has no right button, Shift or Delete key */}
+              <span className="lg:hidden">
+                <strong className="text-pace-ink">press and hold</strong> the
+                line or a point for more.
+              </span>
+              <span className="max-lg:hidden">
+                <strong className="text-pace-ink">right-click</strong> for
+                more. Shift+click selects several points; Delete removes them.
+              </span>
               {spurBusy ? (
                 <span className="ml-1 font-medium text-pace-yellow">
                   Connecting…
@@ -2015,14 +2021,14 @@ export default function Step4RouteEditor({
                 onClick={() => void makeSelectedWaypointStart()}
                 disabled={spurBusy || !canMakeStartingPoint}
                 title={makeStartTitle}
-                className="rounded-full bg-pace-panel px-2 py-1 font-semibold text-pace-ink ring-1 ring-pace-line hover:bg-pace-line/80 disabled:opacity-40"
+                className="pace-tap rounded-full bg-pace-panel px-2 py-1 font-semibold text-pace-ink ring-1 ring-pace-line hover:bg-pace-line/80 disabled:opacity-40"
               >
                 Set start
               </button>
               <button
                 type="button"
                 onClick={restart}
-                className="rounded-full bg-pace-panel px-2 py-1 font-semibold text-pace-ink ring-1 ring-pace-line hover:bg-pace-line/80"
+                className="pace-tap rounded-full bg-pace-panel px-2 py-1 font-semibold text-pace-ink ring-1 ring-pace-line hover:bg-pace-line/80"
               >
                 Reset
               </button>

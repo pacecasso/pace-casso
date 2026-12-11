@@ -138,7 +138,8 @@ export function PillButton({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 min-w-9 items-center justify-center rounded-md px-2 transition ${
+      // 40 px on phones and tablets (a thumb), 36 px with a mouse
+      className={`flex h-10 min-w-10 items-center justify-center rounded-md px-2 transition lg:h-9 lg:min-w-9 ${
         active
           ? "bg-pace-ink/10 text-pace-ink"
           : "text-pace-ink/80 hover:bg-pace-ink/5 hover:text-pace-ink"

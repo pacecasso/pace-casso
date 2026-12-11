@@ -482,7 +482,7 @@ export default function WorkflowController() {
             <button
               type="button"
               onClick={handleStartOver}
-              className="order-2 shrink-0 rounded border-2 border-pace-line bg-pace-white px-3 py-1 font-bebas text-[11px] tracking-[0.14em] text-pace-muted uppercase transition hover:border-pace-ink hover:text-pace-ink sm:px-4 sm:py-1.5 sm:text-xs lg:order-3"
+              className="pace-tap order-2 shrink-0 rounded border-2 border-pace-line bg-pace-white px-3 py-1 font-bebas text-[11px] tracking-[0.14em] text-pace-muted uppercase transition hover:border-pace-ink hover:text-pace-ink sm:px-4 sm:py-1.5 sm:text-xs lg:order-3"
               aria-label="Start over — clear saved draft and return to city selection"
             >
               Start Over
@@ -879,21 +879,21 @@ export default function WorkflowController() {
         <span aria-hidden> · </span>
         <Link
           href="/help"
-          className="font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
+          className="pace-tap font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
         >
           Help
         </Link>
         <span aria-hidden> · </span>
         <Link
           href="/privacy"
-          className="font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
+          className="pace-tap font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
         >
           Privacy
         </Link>
         <span aria-hidden> · </span>
         <Link
           href="/contact"
-          className="font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
+          className="pace-tap font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
         >
           Contact
         </Link>

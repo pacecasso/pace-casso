@@ -448,7 +448,7 @@ export default function StepTapRoute({
             <button
               type="button"
               onClick={onSwitchToSketch}
-              className="mt-3 block font-dm text-[11px] font-semibold text-pace-blue underline-offset-2 hover:underline"
+              className="pace-tap mt-3 block font-dm text-[11px] font-semibold text-pace-blue underline-offset-2 hover:underline max-lg:mt-1 max-lg:text-[13px]"
             >
               Rather sketch it freehand?
             </button>
@@ -487,7 +487,7 @@ export default function StepTapRoute({
             onContextMenu={setMenu}
           />
 
-          <MapPill className={`top-3 ${railCollapsed ? "left-3 lg:left-[7.25rem]" : "left-3"}`}>
+          <MapPill className={`top-3 max-sm:left-2 ${railCollapsed ? "left-3 lg:left-[7.25rem]" : "left-3"}`}>
             <PillButton label="Clear route" onClick={() => commit(EMPTY_TAP_ROUTE)} disabled={!nPoints}>
               {Icons.clear}
             </PillButton>
@@ -521,7 +521,9 @@ export default function StepTapRoute({
             </PillButton>
           </MapPill>
 
-          <MapPill className="left-1/2 top-3 -translate-x-1/2 max-sm:left-auto max-sm:right-3 max-sm:translate-x-0">
+          {/* on a phone: stacked in the right corner. Side by side it covered the
+              last toolbar button ("Close the loop") on a 320 px screen. */}
+          <MapPill className="left-1/2 top-3 -translate-x-1/2 max-sm:left-auto max-sm:right-2 max-sm:translate-x-0 max-sm:flex-col">
             <PillButton
               label="Follow streets"
               shortcut="R"

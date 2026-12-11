@@ -213,7 +213,7 @@ export default function StepFreehandMapDraw({
               Tap <strong className="text-pace-ink">Draw</strong>, then sketch
               your shape right on the map. Tap{" "}
               <strong className="text-pace-ink">Move map</strong> to pan around.
-              (Double-click drops a sharp corner.)
+              (Double-tap drops a sharp corner.)
             </span>
           </div>
 
