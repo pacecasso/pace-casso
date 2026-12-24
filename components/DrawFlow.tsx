@@ -417,7 +417,8 @@ export default function DrawFlow() {
         }
         // the worker may be busy with another drawing; after 5 min show the picture instead
         if (s?.status === "failed" || Date.now() - started > 5 * 60_000) return fail();
-        const inLine = s?.status === "queued" && Date.now() - started > 6000;
+        // the helper takes a few seconds to pick a job up; only a longer wait means it is busy with another
+        const inLine = s?.status === "queued" && Date.now() - started > 25_000;
         setSketch((was) => (was?.state === "working" && !!was.inLine !== inLine ? { ...was, inLine } : was));
         timer = setTimeout(tick, 3000);
       };
@@ -557,7 +558,7 @@ export default function DrawFlow() {
               since={status.createdAt}
               expectSec={ROUTES_SEC}
               steps={ROUTES_STEPS}
-              waiting={status.status === "queued" && Date.now() - status.createdAt > 15_000}
+              waiting={status.status === "queued" && Date.now() - status.createdAt > 25_000}
             />
           </div>
         ) : null}
