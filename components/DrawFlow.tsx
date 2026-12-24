@@ -7,6 +7,7 @@ import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, t
 import { formatDistance, formatDuration, KM_PER_MI, useRunnerProfile, type DistanceUnit } from "../lib/runnerProfile";
 import { drawShareImage } from "../lib/shareImage";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
+import WaitBar from "./WaitBar";
 
 const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
   ssr: false,
@@ -65,6 +66,18 @@ type Status = {
  */
 type Goal = "best" | "distance";
 /** the range a runner can ask for, km (TARGET_KM_MIN / TARGET_KM_MAX in lib/drawJob.ts) */
+/** the usual waits (blind reviews Nov-Dec: drawing 20-90 s, routes 1-3 min) and what the helper is doing meanwhile */
+const SKETCH_SEC = 50;
+const SKETCH_STEPS = ["Sending your picture", "Finding the main shapes", "Reading any name on it", "Drawing the bold lines", "Finishing the drawing"];
+const ROUTES_SEC = 110;
+const ROUTES_STEPS = [
+  "Laying your drawing over the street map",
+  "Trying places across the city",
+  "Testing sizes and angles",
+  "Keeping the versions that still look like your picture",
+  "Checking the last few",
+];
+
 const ASK_MIN_KM = 5;
 const ASK_MAX_KM = 65;
 
@@ -165,6 +178,9 @@ type LineArt = { url: string; file: File };
 type Sketch = {
   state: "working" | "ready" | "failed";
   lineArts: LineArt[];
+  /** while working: when the picture was sent, and whether the helper is still busy with someone else's */
+  since?: number;
+  inLine?: boolean;
   /** the name the worker read off the picture; it goes back with the touched-up drawing */
   words?: string | null;
   /** wording read off the picture that the drawing leaves out */
@@ -361,7 +377,7 @@ export default function DrawFlow() {
     }
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    setSketch({ state: "working", lineArts: [] });
+    setSketch({ state: "working", lineArts: [], since: Date.now() });
     setChoice(0);
     const fail = () => {
       if (!stop) setSketch({ state: "failed", lineArts: [] });
@@ -401,6 +417,8 @@ export default function DrawFlow() {
         }
         // the worker may be busy with another drawing; after 5 min show the picture instead
         if (s?.status === "failed" || Date.now() - started > 5 * 60_000) return fail();
+        const inLine = s?.status === "queued" && Date.now() - started > 6000;
+        setSketch((was) => (was?.state === "working" && !!was.inLine !== inLine ? { ...was, inLine } : was));
         timer = setTimeout(tick, 3000);
       };
       void tick();
@@ -535,6 +553,12 @@ export default function DrawFlow() {
               ones that still look like your picture. This usually takes a minute or two ({mins} min so far). You can close this page and
               come back to this link later; if you gave us your email, we will send you the link too.
             </p>
+            <WaitBar
+              since={status.createdAt}
+              expectSec={ROUTES_SEC}
+              steps={ROUTES_STEPS}
+              waiting={status.status === "queued" && Date.now() - status.createdAt > 15_000}
+            />
           </div>
         ) : null}
         {status?.status === "failed" ? (
@@ -737,7 +761,8 @@ export default function DrawFlow() {
         {file && sketch?.state === "working" ? (
           <div className="rounded-lg border border-pace-line bg-pace-warm p-5">
             <p className="font-bebas text-lg tracking-[0.08em]">Turning your picture into a simple drawing…</p>
-            <p className="mt-1 text-sm text-pace-muted">This usually takes under a minute.</p>
+            <WaitBar since={sketch.since ?? Date.now()} expectSec={SKETCH_SEC} steps={SKETCH_STEPS} waiting={sketch.inLine} />
+            <p className="mt-2 text-sm text-pace-muted">This usually takes under a minute. Keep this page open.</p>
           </div>
         ) : null}
         {file && editorFile ? (
