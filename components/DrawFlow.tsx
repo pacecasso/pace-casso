@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, KM_PER_MI, useRunnerProfile, type DistanceUnit } from "../lib/runnerProfile";
 import { drawShareImage } from "../lib/shareImage";
+import { gpxWithCues, tcxCourse } from "../lib/turnCues";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
 import WaitBar from "./WaitBar";
 
@@ -260,11 +261,6 @@ function resultsIntro(routes: Route[], goal: Goal | null = null, asked = ""): st
   return parts.join(" ");
 }
 
-function gpxFor(route: Route, name: string): string {
-  const pts = route.points.map(([lat, lng]) => `<trkpt lat="${lat}" lon="${lng}"/>`).join("");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${name}</name><trkseg>${pts}</trkseg></trk></gpx>`;
-}
-
 /** a card's title as part of a file name: "Match #3" -> "match-3" */
 const fileSlug = (title: string) =>
   title
@@ -277,12 +273,20 @@ const fileSlug = (title: string) =>
  * the card "Match #3" saved as "option-4").
  * Returns the file's name, which the card then shows: the browser saves it
  * without a word, and the Nov 11 reviewer could not tell the click had worked.
+ *
+ * The GPX carries a waypoint at every turn (Ralph, Dec 24). "tcx" is the same
+ * route as a Garmin course, whose turn points a Garmin watch alerts on; its
+ * times are made up from the runner's pace.
  */
-function download(route: Route, title: string): string {
-  const blob = new Blob([gpxFor(route, `PaceCasso ${title.toLowerCase()}`)], { type: "application/gpx+xml" });
+function download(route: Route, title: string, kind: "gpx" | "tcx" = "gpx", paceSecPerKm = 360): string {
+  const name = `PaceCasso ${title.toLowerCase()}`;
+  const blob =
+    kind === "tcx"
+      ? new Blob([tcxCourse(route.points, name, paceSecPerKm)], { type: "application/vnd.garmin.tcx+xml" })
+      : new Blob([gpxWithCues(route.points, name)], { type: "application/gpx+xml" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `pacecasso-${fileSlug(title)}-${route.km.toFixed(1)}km.gpx`;
+  a.download = `pacecasso-${fileSlug(title)}-${route.km.toFixed(1)}km.${kind}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   return a.download;
@@ -361,7 +365,7 @@ export default function DrawFlow() {
   const askKm = Number(ask) * (unit === "mi" ? KM_PER_MI : 1);
   const askOk = Number.isFinite(askKm) && askKm >= ASK_MIN_KM && askKm <= ASK_MAX_KM;
   /** the file last saved (GPX or share picture), and the card (delivered index) it came from */
-  const [saved, setSaved] = useState<{ index: number; name: string; kind: "gpx" | "picture" | "shared"; phone: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ index: number; name: string; kind: "gpx" | "tcx" | "picture" | "shared"; phone: boolean } | null>(null);
 
   useEffect(() => {
     setUploadThumb(jobId ? loadThumbnail(jobId) : null);
@@ -699,11 +703,28 @@ export default function DrawFlow() {
                               : "look in your Downloads folder."}
                           </>
                         )}{" "}
-                        {saved.kind === "gpx"
-                          ? "To follow it on a run, import the file as a route in Strava (website: My Routes, Create New Route, then upload) or as a course in Garmin Connect (Training, Courses, Import)."
-                          : saved.kind === "picture"
-                            ? "It is a square picture of your logo beside its route, ready to post."
-                            : ""}
+                        {saved.kind === "gpx" ? (
+                          <>
+                            Every turn is marked in the file. To follow it on a run, import it as a route in Strava
+                            (website: My Routes, Create New Route, then upload) or into any app that speaks directions.{" "}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSaved({ index, name: download(r, title, "tcx", profile.paceSecPerKm), kind: "tcx", phone: onTouchScreen() })
+                              }
+                              className="pace-tap font-semibold text-pace-blue underline"
+                            >
+                              Garmin watch? Get the course file with turn alerts
+                            </button>
+                            .
+                          </>
+                        ) : saved.kind === "tcx" ? (
+                          "In Garmin Connect choose Training, Courses, Import and pick this file, then send the course to your watch. It alerts you at every turn."
+                        ) : saved.kind === "picture" ? (
+                          "It is a square picture of your logo beside its route, ready to post."
+                        ) : (
+                          ""
+                        )}
                         {saved.kind === "shared" || saved.phone
                           ? ""
                           : " If no file arrives, your browser is asking whether this page may download more than one file: look for a prompt by the address bar and allow it."}
