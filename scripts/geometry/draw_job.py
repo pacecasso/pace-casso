@@ -237,9 +237,10 @@ def letters_lane(text):
 
 
 # ---- grid lettering (Dec 24): the name drawn on the street grid itself
-# (lattice.py), alone and under the picture. On since it was checked on twenty
-# stored uploads; GRID_NAME=0 gives the versions as they were before.
-GRID_NAME = os.environ.get("GRID_NAME", "1") == "1"
+# (lattice.py), alone and under the picture. OFF since Dec 24: Ralph judged the
+# results worse with it on. Off, the versions are exactly as before 438469ff;
+# GRID_NAME=1 turns it on for a test.
+GRID_NAME = os.environ.get("GRID_NAME", "0") == "1"
 GRID_SCORE = 0.86     # a name on the grid: every stroke is a real straight street
 GRID_TIGHT = 0.80     # ... with its letters closed up to fit, or its two lines far apart
 COMBO_MAX = 24.5      # picture + name: under 25 km when the picture can still be drawn
