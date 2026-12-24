@@ -236,6 +236,181 @@ def letters_lane(text):
     return best
 
 
+# ---- grid lettering (Dec 24): the name drawn on the street grid itself
+# (lattice.py), alone and under the picture. On since it was checked on twenty
+# stored uploads; GRID_NAME=0 gives the versions as they were before.
+GRID_NAME = os.environ.get("GRID_NAME", "1") == "1"
+GRID_SCORE = 0.86     # a name on the grid: every stroke is a real straight street
+GRID_TIGHT = 0.80     # ... with its letters closed up to fit, or its two lines far apart
+COMBO_MAX = 24.5      # picture + name: under 25 km when the picture can still be drawn
+COMBO_MARK_MIN = 6.0  # ... which takes at least this many km of picture
+COMBO_MARK_SCORE = 0.55   # a picture that matches less than this above its name is not shown
+COMBO_SHOW_MAX = 32.0     # ... nor a picture + name longer than this (the long versions do that better)
+COMBO_BONUS = 0.10
+
+
+def _grid_res(route, score, placement, extra=None):
+    """a route made off the usual fit, in the shape save() and match() read"""
+    res = {"plan": {"strokes": [], "H": float(placement[2]), "kinds": [], "dropped": [], "kept_frac": 1.0,
+                    "has_text": True, "lineart": True},
+           "placement": placement, "strokes": [route], "route": route, "km": round(F.C.plen(route) / 1000, 1),
+           "km_ink": 0.0, "connector_km": 0.0, "coverage": 1.0, "precision": 1.0, "F": score, "support": 1.0,
+           "fails": 0, "text_cov": None, "score": score}
+    res.update(extra or {})
+    return res
+
+
+def grid_name(name):
+    """the best placements of the name on the street grid: [(score, route, info)], or []"""
+    import lattice as LT
+    # the words the drawing itself letters (one row of 12), then one word, as two lines or one
+    lines = LT.split_lines(Z.street_words(name)) if name.strip() else None
+    if not lines and name.strip(): lines = LT.split_lines(name.upper().split()[0])
+    if not lines: return []
+    got = LT.best_text(lines, keep=10)
+    for _, route, info in got[:1]:
+        print(f"  grid name {'/'.join(lines)!r}: {F.C.plen(route) / 1000:.1f} km, letters {np.mean(info['letter_w']):.0f} m wide, {len(got)} spots"
+              + (", letters closed up" if info.get("tight") else "") + (", lines far apart" if info.get("far") else ""))
+    return got
+
+
+def grid_name_lane(placed):
+    """the name alone, on the grid"""
+    if not placed: return None
+    _, route, info = placed[0]
+    c = np.mean(info["corners"], axis=0)
+    score = GRID_TIGHT if info.get("tight") or info.get("far") else GRID_SCORE
+    return _grid_res(route, score, (float(c[0]), float(c[1]), info["width_m"] / 2, info["theta"]))
+
+
+def grid_combo_lane(mask, words_mask, placed, cap=COMBO_MAX):
+    """the picture with the name under it as ONE route: the name on the grid,
+    the picture fitted to the streets just above it, turned the same way.
+    Every spot the name fits is tried and the one whose streets above suit
+    the picture best is kept (the first try took the best spot for the name
+    alone: in East New York that put every picture in the cemetery to the
+    north). Under `cap` km when the picture still gets COMBO_MARK_MIN km;
+    None when there is too little picture or nothing fits."""
+    import math
+    import lattice as LT
+    m = mark_mask(mask, words_mask)
+    if m is None or not placed: return None
+
+    def seats(info, pp):
+        """the picture's possible seats above this name, best street support first"""
+        sku = pp["strokes"]
+        allp = np.concatenate(sku)
+        xmid, ymin = (allp[:, 0].min() + allp[:, 0].max()) / 2, allp[:, 1].min()
+        TS, TT = F.targets(sku)
+        bl, br, tr, tl = info["corners"]
+        top_mid = (tl + tr) / 2
+        th = info["theta"]
+        c, s_ = math.cos(math.radians(th)), math.sin(math.radians(th))
+        out = []
+        for hs in (0.92, 1.0, 1.08):
+            H = pp["H"] * hs
+            for gap in (110.0, 170.0, 240.0, 320.0):
+                for dx in (-240.0, -160.0, -80.0, 0.0, 80.0, 160.0, 240.0):
+                    for dth in (-4.0, 0.0, 4.0):
+                        lx, ly = dx - xmid * H, gap - ymin * H
+                        pl = (float(top_mid[0] + c * lx - s_ * ly), float(top_mid[1] + s_ * lx + c * ly), H, th + dth)
+                        sup, off = F.C.support(TS, TT, pl)
+                        out.append((sup - 2.0 * off - 0.0004 * gap, pl))
+        out.sort(key=lambda t: -t[0])
+        return out, (TS, TT)
+
+    def build(troute, info, pp, pl, ts):
+        st, fails = F.C.trace(pp["strokes"], pl)
+        cov, prec, f1 = F.likeness(ts[0], pl, st, max(30.0, 0.015 * pl[2]))
+        sc = f1 - 0.03 * fails
+        mroute, _ = F.connect(st)
+        if len(mroute) < 2: return None
+        opts = []
+        for ra in (mroute, mroute[::-1]):
+            for rb in (troute, troute[::-1]):
+                opts.append((math.hypot(F.C.NX[ra[-1]] - F.C.NX[rb[0]], F.C.NY[ra[-1]] - F.C.NY[rb[0]]), ra, rb))
+        _, ra, rb = min(opts, key=lambda t: t[0])
+        link = LT._link(ra[-1], rb[0])
+        if link is None: return None
+        route = ra + link[1:] + rb[1:]
+        tscore = GRID_TIGHT if info.get("tight") or info.get("far") else GRID_SCORE
+        res = _grid_res(route, 0.5 * sc + 0.5 * tscore + 0.05, pl, {"plan": pp, "strokes": st + [troute]})
+        res["mark_score"], res["mark_km"] = sc, F.C.plen(mroute) / 1000
+        return res
+
+    # first pass, no tracing: the best-supported seat above each spot for the name
+    ranked = []
+    plans = {}
+    for k, (_, troute, info) in enumerate(placed):
+        tkm = F.C.plen(troute) / 1000
+        target = cap - tkm - 1.5
+        if target < COMBO_MARK_MIN: continue
+        key = round(target)
+        if key not in plans: plans[key] = F.plan_for_km(m, target, "keep")
+        pp = plans[key]
+        if not pp["strokes"]: continue
+        cands, ts = seats(info, pp)
+        for sup, pl in cands[:2]: ranked.append((sup, k, pl, pp, ts, target))
+    ranked.sort(key=lambda t: -t[0])
+    best = None
+    for sup, k, pl, pp, ts, target in ranked[:6]:
+        _, troute, info = placed[k]
+        res = build(troute, info, pp, pl, ts)
+        if res is None: continue
+        res["_k"], res["_target"] = k, target
+        print(f"  picture + grid name, spot {k}: {res['km']} km (picture {res['mark_km']:.1f}), picture match {res['mark_score']:.3f}")
+        if best is None or res["mark_score"] > best["mark_score"]: best = res
+    if best is None: return None
+    # too long: the same spot with a smaller picture
+    k, target = best["_k"], best["_target"]
+    for _ in range(3):
+        if best["km"] <= cap: break
+        target *= 0.85 * cap / best["km"]
+        if target < COMBO_MARK_MIN: break
+        _, troute, info = placed[k]
+        pp = F.plan_for_km(m, target, "keep")
+        if not pp["strokes"]: break
+        cands, ts = seats(info, pp)
+        tries = [r for r in (build(troute, info, pp, pl, ts) for _, pl in cands[:3]) if r is not None]
+        if not tries: break
+        res = max(tries, key=lambda r: r["mark_score"])
+        print(f"  ... smaller picture: {res['km']} km (picture {res['mark_km']:.1f}), picture match {res['mark_score']:.3f}")
+        if res["km"] < best["km"]: best = res
+    return best
+
+
+def grid_versions(mask, words_mask, name, short):
+    """the short versions with the name on the street grid: the whole name
+    under the picture (in place of the picture with initials, which the
+    Nov 24 review called "letters nobody recognises") and the whole name
+    alone. None when the name fits nowhere on the grid."""
+    placed = grid_name(name)
+    if not placed: return None
+    short = list(short)
+    shown = " ".join(placed[0][2]["lines"])
+    rough = bool(placed[0][2].get("tight") or placed[0][2].get("far"))
+    res = grid_combo_lane(mask, words_mask, placed)
+    if res is not None and res["mark_score"] >= COMBO_MARK_SCORE and res["km"] <= COMBO_SHOW_MAX:
+        # the one version with picture and name that can be run in one go is
+        # what every review asked for: it leads when it is
+        if res["km"] <= COMBO_MAX: res["score"] += COMBO_BONUS
+        res["text"] = shown
+        short = [x for x in short if x[0] != "initials"] + [("initials", res)]
+    res = grid_name_lane(placed)
+    if res is not None:
+        res["text"] = shown
+        short.append(("letters", res))
+    if (rough or res is None) and len(short) < 4:
+        # letters closed up or lines far apart read less well: the one large
+        # word is kept beside it
+        text = letters_text(name)
+        res = letters_lane(text)
+        if res is not None:
+            res["text"] = text
+            short.append(("letters", res))
+    return short
+
+
 NEAR = 0.12           # a route within this share of the asked distance counts as that distance
 NEAR_MIN_KM = 1.5     # ... or within this many km, for short runs
 ASK_MIN, ASK_MAX = 5.0, MAX_KM
@@ -369,7 +544,15 @@ def main():
             res = short_lane(mask, words_mask)
             if res is not None and round(res["km"]) not in seen:
                 short.append(("word", res))
-        if len(short) < 3:
+        grid = None
+        if GRID_NAME:
+            try:
+                grid = grid_versions(mask, words_mask, name, short)
+            except Exception as e:      # anything wrong on the grid: the versions as they were
+                print(f"  grid name failed, left out: {e!r}")
+        if grid is not None:
+            short = grid
+        elif len(short) < 3:
             # ... and one word of the name on its own, large: the short version
             # that still says whose logo it is
             text = letters_text(name)

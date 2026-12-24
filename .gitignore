@@ -52,4 +52,6 @@ tsconfig.tsbuildinfo
 
 # geometry engine: rebuilt from lib/data/nyc-core-walk-graph.json on first run (18 MB)
 /scripts/geometry/city_cache.npz
+# grid lettering: every street lattice in the city, found once (about ten minutes) on first use
+/scripts/geometry/lattice_cache.pkl
 __pycache__/

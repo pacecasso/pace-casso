@@ -214,9 +214,13 @@ function resultsIntro(routes: Route[], goal: Goal | null = null, asked = ""): st
         "You asked for best quality: ★ is the one that looks most like your picture, whatever its length. The others are your drawing at other sizes; sort by distance to see the shorter runs.",
       );
     }
+    // since Dec 24 the name is lettered along the street grid itself: the picture with
+    // the name under it, and the name alone, as shorter runs
+    const lettered = routes.find((r) => r.label === "initials" && r.text);
+    if (lettered) parts.push(`One has your picture with "${lettered.text}" under it in block letters that follow the streets.`);
     if (routes.some((r) => r.label === "mark")) parts.push('"Picture only" is your picture without its words, which makes a shorter run.');
     const alone = routes.find((r) => r.label === "letters" && r.text);
-    if (alone) parts.push(`A whole name needs a long run, so one shorter version is just "${alone.text}" in large letters.`);
+    if (alone) parts.push(`${lettered ? "Another" : "One"} is just "${alone.text}" in block letters, the shortest way to run your name.`);
     return parts.join(" ");
   }
   if (routesScored(routes)) {
@@ -644,7 +648,7 @@ export default function DrawFlow() {
                           <p className="mt-0.5 text-xs text-pace-muted">Your picture with &quot;{r.text}&quot; under it</p>
                         ) : null}
                         {scored && r.label === "letters" && r.text ? (
-                          <p className="mt-0.5 text-xs text-pace-muted">Just &quot;{r.text}&quot;, in large letters</p>
+                          <p className="mt-0.5 text-xs text-pace-muted">Just &quot;{r.text}&quot;, in block letters</p>
                         ) : null}
                       </div>
                       <div className="flex shrink-0 gap-2">
