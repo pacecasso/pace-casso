@@ -1,0 +1,246 @@
+/**
+ * Did this recorded run follow this route? (Ralph, Dec 25: brands will reward
+ * people for RUNNING their logo, so the run has to come back and be checked.)
+ *
+ * parseRun reads the file a running app exports (GPX or TCX). checkRun walks
+ * the route from start to finish and asks that every stretch of it was passed,
+ * in order, by a recording that has real times at a pace a person can run.
+ * Running further than the route (to it, home from it) is fine.
+ *
+ * What it cannot catch: a file made up with care, a slow bike, or someone
+ * else's run. Pure code with no storage, so it runs in the page or on a server.
+ */
+import type { LatLng } from "./turnCues";
+
+export type RunPoint = { lat: number; lng: number; /** ms since 1970, null when the file has no time there */ t: number | null };
+
+export type PlannedRoute = {
+  points: LatLng[];
+  /** run round this many times; the start corner and the direction are then free */
+  laps?: number;
+};
+
+export type RunProblem = "no-times" | "bad-times" | "too-fast" | "too-perfect" | "not-near" | "missed";
+
+export type RunCheck = {
+  ok: boolean;
+  problems: RunProblem[];
+  /** share of the route passed in order, 0..1 */
+  covered: number;
+  /** longest stretch of the route not passed, metres */
+  longestMissM: number;
+  routeM: number;
+  runM: number;
+  /** seconds from first to last point, null without times */
+  seconds: number | null;
+  startedAt: number | null;
+  /** seconds for the fastest 400 m, null when the run is shorter */
+  best400s: number | null;
+};
+
+/** a phone's GPS beside buildings, plus the width of a street */
+const NEAR_M = 30;
+const STEP_M = 10;
+const MIN_COVERED = 0.9;
+/** shorter than one side of a city block, so skipping a street is always a no */
+const MAX_MISS_M = 100;
+/** two recorded points further apart than this are a hole in the recording, not a run between them */
+const HOLE_M = 100;
+/** 400 m faster than this is a bike or a car (the world record is 43 s, but not in the middle of a logo) */
+const MIN_400_S = 60;
+/** real GPS wanders by metres; a recording this close to our own line was drawn, not run */
+const PERFECT_M = 0.7;
+
+const num = (s: string | undefined) => (s == null || s.trim() === "" ? NaN : Number(s));
+const time = (s: string | undefined) => {
+  const t = s ? Date.parse(s.trim()) : NaN;
+  return Number.isFinite(t) ? t : null;
+};
+
+/** the recorded points of a GPX or TCX file, in file order; empty when there are none */
+export function parseRun(text: string): RunPoint[] {
+  const out: RunPoint[] = [];
+  const add = (lat: number, lng: number, t: number | null) => {
+    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0)) out.push({ lat, lng, t });
+  };
+  for (const m of text.matchAll(/<(?:\w+:)?trkpt\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?trkpt>)/g)) {
+    add(
+      num(m[1].match(/\blat\s*=\s*["']([^"']+)["']/)?.[1]),
+      num(m[1].match(/\blon\s*=\s*["']([^"']+)["']/)?.[1]),
+      time(m[2]?.match(/<(?:\w+:)?time>([^<]+)</)?.[1]),
+    );
+  }
+  if (out.length) return out;
+  for (const m of text.matchAll(/<(?:\w+:)?Trackpoint\b[^>]*>([\s\S]*?)<\/(?:\w+:)?Trackpoint>/g)) {
+    add(
+      num(m[1].match(/<(?:\w+:)?LatitudeDegrees>([^<]+)</)?.[1]),
+      num(m[1].match(/<(?:\w+:)?LongitudeDegrees>([^<]+)</)?.[1]),
+      time(m[1].match(/<(?:\w+:)?Time>([^<]+)</)?.[1]),
+    );
+  }
+  return out;
+}
+
+type XY = [number, number];
+const dist = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** points every STEP_M along a line; nothing is filled in across a hole longer than `hole` */
+function sample(line: XY[], hole = Infinity): XY[] {
+  if (!line.length) return [];
+  const out: XY[] = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1];
+    const b = line[i];
+    const d = dist(a, b);
+    const n = d > hole ? 1 : Math.max(1, Math.ceil(d / STEP_M));
+    // a standing runner adds nothing
+    if (d < 1 && i < line.length - 1 && dist(out[out.length - 1], b) < STEP_M / 2) continue;
+    for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  return out;
+}
+
+/**
+ * The most of the route that can be paired with the run without ever going
+ * backwards along either (longest common subsequence, where one spot of the
+ * run may answer for several of the route). -> which route samples were passed.
+ */
+function passedInOrder(route: XY[], run: XY[]): boolean[] {
+  const w = run.length + 1;
+  const best = new Uint16Array((route.length + 1) * w);
+  const near = (i: number, j: number) => {
+    const dx = route[i - 1][0] - run[j - 1][0];
+    const dy = route[i - 1][1] - run[j - 1][1];
+    return dx * dx + dy * dy <= NEAR_M * NEAR_M;
+  };
+  for (let i = 1; i <= route.length; i++)
+    for (let j = 1; j < w; j++) {
+      const stay = best[(i - 1) * w + j] + (near(i, j) ? 1 : 0);
+      best[i * w + j] = Math.max(best[i * w + j - 1], stay);
+    }
+  const passed = new Array<boolean>(route.length).fill(false);
+  let i = route.length;
+  let j = run.length;
+  while (i > 0 && j > 0) {
+    if (best[i * w + j] === best[i * w + j - 1]) j--;
+    else {
+      passed[i - 1] = near(i, j);
+      i--;
+    }
+  }
+  return passed;
+}
+
+function longestMiss(passed: boolean[]): number {
+  let worst = 0;
+  let now = 0;
+  for (const p of passed) {
+    now = p ? 0 : now + 1;
+    worst = Math.max(worst, now);
+  }
+  return worst;
+}
+
+function fastest400(xy: XY[], t: number[]): number | null {
+  let best: number | null = null;
+  const d = [0];
+  for (let i = 1; i < xy.length; i++) d.push(d[i - 1] + dist(xy[i - 1], xy[i]));
+  let a = 0;
+  for (let b = 1; b < xy.length; b++) {
+    while (d[b] - d[a + 1] >= 400) a++;
+    if (d[b] - d[a] < 400) continue;
+    // scaled to exactly 400 m, so two far-apart points do not read as slow
+    const s = (((t[b] - t[a]) / 1000) * 400) / (d[b] - d[a]);
+    if (best === null || s < best) best = s;
+  }
+  return best;
+}
+
+export function checkRun(plan: PlannedRoute, run: RunPoint[], now = Date.now()): RunCheck {
+  const [lat0, lng0] = plan.points[0];
+  const kx = 111320 * Math.cos((lat0 * Math.PI) / 180);
+  const flat = (lat: number, lng: number): XY => [(lng - lng0) * kx, (lat - lat0) * 110540];
+
+  const once = sample(plan.points.map(([a, b]) => flat(a, b)));
+  // each way this route may be run: both directions, and for laps from any spot on the loop
+  const ways: XY[][] = [];
+  for (const line of [once, [...once].reverse()]) {
+    if (!plan.laps) {
+      ways.push(line);
+      continue;
+    }
+    const ring = line.slice(0, -1);
+    for (let s = 0; s < ring.length; s += 4) {
+      const lap = [...ring.slice(s), ...ring.slice(0, s)];
+      ways.push(Array.from({ length: plan.laps }, () => lap).flat());
+    }
+  }
+
+  const xy = run.map((p) => flat(p.lat, p.lng));
+  const steps = xy.slice(1).map((p, i) => dist(xy[i], p));
+  const samples = sample(xy, HOLE_M);
+  // spots nowhere near the route (the way there and home) cannot answer for any of it
+  const close = samples.filter((p) => once.some((q) => dist(p, q) <= NEAR_M));
+
+  let passed: boolean[] = new Array<boolean>(ways[0].length).fill(false);
+  let count = 0;
+  if (close.length)
+    for (const way of ways) {
+      if (count === way.length) break;
+      const p = passedInOrder(way, close);
+      const c = p.filter(Boolean).length;
+      if (c > count || (c === count && longestMiss(p) < longestMiss(passed))) {
+        passed = p;
+        count = c;
+      }
+    }
+  const covered = count / passed.length;
+  // sample() cuts each street into steps of at most STEP_M, so the real step is a little shorter
+  const lineM = once.slice(1).reduce((a, p, i) => a + dist(once[i], p), 0);
+  const routeM = lineM * (plan.laps ?? 1);
+  const longestMissM = (longestMiss(passed) * routeM) / passed.length;
+
+  const problems: RunProblem[] = [];
+  const times = run.flatMap((p) => (p.t === null ? [] : [p.t]));
+  const timed = run.length > 1 && times.length === run.length;
+  let best400s: number | null = null;
+  if (!timed) problems.push("no-times");
+  else if (times.some((t, i) => i > 0 && t < times[i - 1]) || times[times.length - 1] <= times[0] || times[times.length - 1] > now + 86_400_000)
+    problems.push("bad-times");
+  else {
+    best400s = fastest400(xy, times);
+    if (best400s !== null && best400s < MIN_400_S) problems.push("too-fast");
+  }
+  if (covered < 0.05) problems.push("not-near");
+  else if (covered < MIN_COVERED || longestMissM > MAX_MISS_M) problems.push("missed");
+  if (close.length) {
+    const off = xy
+      .map((p) => {
+        let b = Infinity;
+        for (let i = 1; i < once.length; i++) {
+          const [ax, ay] = once[i - 1];
+          const dx = once[i][0] - ax;
+          const dy = once[i][1] - ay;
+          const l = dx * dx + dy * dy;
+          const k = l ? Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / l)) : 0;
+          b = Math.min(b, Math.hypot(p[0] - ax - k * dx, p[1] - ay - k * dy));
+        }
+        return b;
+      })
+      .filter((d) => d <= NEAR_M)
+      .sort((a, b) => a - b);
+    if (timed && off.length && off[Math.floor(off.length / 2)] < PERFECT_M) problems.push("too-perfect");
+  }
+
+  return {
+    ok: problems.length === 0,
+    problems,
+    covered,
+    longestMissM,
+    routeM,
+    runM: steps.reduce((a, d) => a + d, 0),
+    seconds: timed ? (times[times.length - 1] - times[0]) / 1000 : null,
+    startedAt: timed ? times[0] : null,
+    best400s,
+  };
+}
