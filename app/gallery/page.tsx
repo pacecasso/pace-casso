@@ -1,6 +1,7 @@
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import CuratedRunCard from "../../components/CuratedRunCard";
+import GalleryTabs from "../../components/GalleryTabs";
 import { CURATED_MANHATTAN_RUNS } from "../../lib/curatedManhattanRuns";
 import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
 import {
@@ -21,6 +22,7 @@ export default function GalleryPage() {
             Real running routes on New York streets. Tap one to see it on the
             map and download the GPX.
           </p>
+          <GalleryTabs here="gallery" />
 
           <h2 className="mt-8 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
             Made with Draw My Logo
@@ -30,7 +32,7 @@ export default function GalleryPage() {
             same way.
           </p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {DRAW_GALLERY_RUNS.map((run) => (
+            {DRAW_GALLERY_RUNS.filter((run) => !run.brand).map((run) => (
               <CuratedRunCard key={run.id} run={run} />
             ))}
           </div>

@@ -23,6 +23,8 @@ export type CuratedRun = {
   coords: [number, number][];
   /** made on /draw (lib/drawGallery.ts): on mapped streets, not checked leg by leg like the others */
   fromDraw?: boolean;
+  /** the company whose logo it is; shown on /branded instead of the gallery */
+  brand?: string;
 };
 
 export const CURATED_MANHATTAN_RUNS: CuratedRun[] = [
