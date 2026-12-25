@@ -1,3 +1,4 @@
+import { helperAway } from "../../../lib/helperSeen";
 import { rateLimitAllow } from "../../../lib/mapboxRateLimit";
 import { shieldExpensiveRoute, trustedClientIp } from "../../../lib/apiShield";
 import { jobStoreConfigured } from "../../../lib/routeJobStore";
@@ -73,6 +74,8 @@ export async function GET(req: Request) {
     jobId: job.id,
     mode: job.mode ?? null,
     status: job.status,
+    // nobody is there to draw it: the page says so instead of "waiting"
+    away: job.status === "queued" && (await helperAway()),
     lineArt: job.status === "done" ? (job.lineArt ?? null) : null,
     // every drawing to choose from, the one shown first at the front (sketch jobs since Nov 11)
     lineArts: job.status === "done" ? (job.lineArts ?? (job.lineArt ? [job.lineArt] : [])) : [],

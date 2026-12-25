@@ -68,6 +68,20 @@ assert.ok(check(record(laps(5))).ok, "an extra lap is fine");
 const waited = record(laps(4)).map((p, i) => (i > 100 ? { ...p, t: p.t! + 60_000 } : p));
 assert.ok(check(waited).ok, "stopping is fine");
 
+// a phone beside tall buildings: points that jump away and come back (review, Dec 25)
+const jump = (from: number, n: number, m: number) => record(laps(4)).map((p, i) => (i >= from && i < from + n ? { ...p, lat: p.lat + m / 110540 } : p));
+for (const [n, m] of [[1, 100], [1, 200], [3, 300], [1, 2000]]) assert.ok(check(jump(100, n, m)).ok, `${n} points off by ${m} m`);
+assert.ok(check(jump(0, 1, 800)).ok, "a bad first fix");
+assert.ok(check(jump(record(laps(4)).length - 1, 1, 800)).ok, "a bad last fix");
+assert.ok(check(record(laps(4)).map((p, i) => (i % 90 === 50 ? { ...p, t: null } : p))).ok, "a few points without a time");
+assert.deepStrictEqual(check(record(laps(4)).map((p, i) => (i % 5 === 0 ? { ...p, t: null } : p))).problems, ["no-times"]);
+assert.ok(check(record(laps(4), { speed: 25 })).problems.includes("too-fast"), "a fast car is not a jump");
+// a file made to be huge is still answered quickly
+const zigzag = Array.from({ length: 40_000 }, (_, i) => ({ lat: 40.727 + (i % 2) * 0.0008, lng: -73.982, t: T0 + i * 1000 }));
+const began = Date.now();
+check(zigzag);
+assert.ok(Date.now() - began < 20_000, `took ${Date.now() - began} ms`);
+
 // not the route
 const three = check(record(laps(3)));
 assert.deepStrictEqual(three.problems, ["missed"], "three laps are not four");

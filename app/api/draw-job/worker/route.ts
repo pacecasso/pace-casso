@@ -1,10 +1,11 @@
+import { helperSeen } from "../../../../lib/helperSeen";
 import { cleanLineArt, cleanLineArts, cleanRoutes, cleanWords, dequeue, loadDrawJob, queuedIds, saveDrawJob, setQueueFlag, workerAuthorized } from "../../../../lib/drawJob";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-/** a claimed job with no result after this is handed out again */
-const RECLAIM_MS = 60 * 60_000;
+/** a claimed job with no result after this is handed out again (the helper itself gives up after 12 minutes) */
+const RECLAIM_MS = 20 * 60_000;
 
 /**
  * The GPU worker's side of the queue (scripts/perceptual/worker.ts).
@@ -28,11 +29,13 @@ export async function GET(req: Request) {
     job.status = "running";
     job.claimedAt = Date.now();
     await saveDrawJob(job);
+    await helperSeen("drawing");
     return Response.json({
       job: { id: job.id, imageBase64: job.imageBase64, mode: job.mode ?? null, words: job.words ?? null, targetKm: job.targetKm ?? null },
       flagUrl: null,
     });
   }
+  await helperSeen("idle");
   // A failed flag write (e.g. the Blob store suspended, Oct 4) must not turn
   // an empty claim into a 500: the worker then falls back to claiming with
   // its own backoff.
@@ -58,6 +61,7 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
+  await helperSeen("back");
   const job = await loadDrawJob(typeof body.id === "string" ? body.id : "");
   if (!job) return Response.json({ error: "not found" }, { status: 404 });
   if (job.mode === "sketch") {

@@ -31,16 +31,45 @@ if (!SECRET) throw new Error("DRAW_WORKER_SECRET is required");
 
 const auth = { Authorization: `Bearer ${SECRET}`, "Content-Type": "application/json" };
 
-function run(cmd: string, args: string[], logFile: string, env: Record<string, string> = {}): Promise<number> {
+/** a drawing takes 1-2 minutes; one that hangs must not hold up everybody behind it */
+const SKETCH_MAX_MS = 5 * 60_000;
+const ROUTES_MAX_MS = 12 * 60_000;
+/** exit code we report for a program that was stopped or never started */
+const STOPPED = 124;
+
+/** posts a result, trying again for about two minutes when the connection drops */
+async function post(body: Record<string, unknown>): Promise<number> {
+  for (let wait = 2_000; ; wait *= 2) {
+    const status = await fetch(`${SITE}/api/draw-job/worker`, { method: "POST", headers: auth, body: JSON.stringify(body), signal: AbortSignal.timeout(60_000) })
+      .then((r) => r.status)
+      .catch(() => 0);
+    if ((status > 0 && status < 500) || wait > 64_000) return status;
+    console.log(`  the result did not arrive (${status || "no connection"}), trying again in ${wait / 1000} s`);
+    await sleep(wait);
+  }
+}
+
+function run(cmd: string, args: string[], logFile: string, maxMs: number, env: Record<string, string> = {}): Promise<number> {
   return new Promise((resolve) => {
     const p = spawn(cmd, args, { cwd: process.cwd(), env: { ...process.env, ...env } });
     const log: Buffer[] = [];
     p.stdout.on("data", (d: Buffer) => log.push(d));
     p.stderr.on("data", (d: Buffer) => log.push(d));
-    p.on("close", (code) => {
-      writeFileSync(logFile, Buffer.concat(log));
-      resolve(code ?? 1);
-    });
+    let stopped = false;
+    const timer = setTimeout(() => {
+      stopped = true;
+      console.log(`  stopped after ${maxMs / 60_000} min without a result`);
+      // on Windows kill() leaves the programs it started running, so take the whole tree
+      if (process.platform === "win32" && p.pid) spawn("taskkill", ["/PID", String(p.pid), "/T", "/F"]).on("error", () => p.kill());
+      else p.kill("SIGKILL");
+    }, maxMs);
+    const finish = (code: number, why?: string) => {
+      clearTimeout(timer);
+      writeFileSync(logFile, Buffer.concat([...log, Buffer.from(why ?? "")]));
+      resolve(code);
+    };
+    p.on("error", (e) => finish(STOPPED, `could not start: ${e.message}`));
+    p.on("close", (code) => finish(stopped ? STOPPED : (code ?? 1)));
   });
 }
 
@@ -160,7 +189,7 @@ async function chooseLanes(dir: string): Promise<{ routes: Labeled[]; note: stri
   let short = free.find((d) => d !== pick && d.km <= SHORT_KM);
   if (!short && pick.km > SHORT_KM) {
     console.log(`  nothing under ${SHORT_KM} km in the free search; refitting under the cap`);
-    await run("bash", ["scripts/perceptual/fit-short.sh", dir, String(SHORT_KM)], path.join(dir, "short.log"));
+    await run("bash", ["scripts/perceptual/fit-short.sh", dir, String(SHORT_KM)], path.join(dir, "short.log"), ROUTES_MAX_MS);
     short = readDrafts(path.join(dir, "short")).find((d) => d.km <= SHORT_KM);
     if (!short) note = `This picture does not read under ${SHORT_KM} km, so there is no shorter version.`;
   }
@@ -191,7 +220,7 @@ type EngineResult = { code: number; routes: Labeled[]; note: string | null; subj
 
 /** auto.sh (CLIP-label streetfit) + the two-lane chooser; ENGINE=old */
 async function oldEngine(img: string, dir: string): Promise<EngineResult> {
-  const code = await run("bash", ["scripts/perceptual/auto.sh", img, dir], path.join(dir, "run.log"));
+  const code = await run("bash", ["scripts/perceptual/auto.sh", img, dir], path.join(dir, "run.log"), ROUTES_MAX_MS);
   const { routes, note } = await chooseLanes(dir);
   const prep = existsSync(path.join(dir, "prep.log")) ? readFileSync(path.join(dir, "prep.log"), "utf8") : "";
   const subject = /^SUBJECT=(.*)$/m.exec(prep)?.[1] ?? null;
@@ -230,7 +259,7 @@ async function geometryEngine(
     // the runner asked for a specific distance (Dec 11); without it the engine goes for best quality at any length
     ...(typeof targetKm === "number" && Number.isFinite(targetKm) ? [`--km=${targetKm}`] : []),
   ];
-  const code = await run(PY, args, path.join(dir, "geo.log"));
+  const code = await run(PY, args, path.join(dir, "geo.log"), ROUTES_MAX_MS);
   const file = path.join(out, "routes.json");
   if (!existsSync(file)) return { code, routes: [], note: null, subject: null };
   const j = JSON.parse(readFileSync(file, "utf8")) as {
@@ -274,6 +303,7 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
       PY,
       ["-u", "scripts/geometry/simplify.py", img, png, ...(job.words ? [`--words=${job.words}`] : [])],
       path.join(dir, "sketch.log"),
+      SKETCH_MAX_MS,
     );
     const dataUrl = (f: string) => `data:image/png;base64,${readFileSync(f).toString("base64")}`;
     const lineArt = existsSync(png) ? dataUrl(png) : null;
@@ -288,22 +318,14 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     // wording it read but did not draw (small print, a name past one row); the page says so
     const leftFile = path.join(dir, "lineart.left.txt");
     const left = existsSync(leftFile) ? readFileSync(leftFile, "utf8").trim() || null : null;
-    const post = await fetch(`${SITE}/api/draw-job/worker`, {
-      method: "POST",
-      headers: auth,
-      body: JSON.stringify({ id: job.id, lineArt, lineArts, words, left, error: lineArt ? null : `sketch exit ${code}` }),
-    });
-    console.log(`  line art ${lineArt ? `made (${lineArts.length})` : "FAILED"} in ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${post.status}`);
+    const status = await post({ id: job.id, lineArt, lineArts, words, left, error: lineArt ? null : `sketch exit ${code}` });
+    console.log(`  line art ${lineArt ? `made (${lineArts.length})` : "FAILED"} in ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${status}`);
     return;
   }
   const { code, routes, note, subject } =
     ENGINE === "old" ? await oldEngine(img, dir) : await geometryEngine(img, dir, job.mode === "lineart", job.words ?? null, job.targetKm ?? null);
-  const post = await fetch(`${SITE}/api/draw-job/worker`, {
-    method: "POST",
-    headers: auth,
-    body: JSON.stringify({ id: job.id, routes, subject, note, error: routes.length ? null : `pipeline exit ${code}` }),
-  });
-  console.log(`  ${routes.length} routes (${routes.map((r) => `${r.label ? `${r.label} ` : ""}${r.km} km`).join(", ")}) in ${((Date.now() - t0) / 60000).toFixed(1)} min -> ${post.status}`);
+  const status = await post({ id: job.id, routes, subject, note, error: routes.length ? null : `pipeline exit ${code}` });
+  console.log(`  ${routes.length} routes (${routes.map((r) => `${r.label ? `${r.label} ` : ""}${r.km} km`).join(", ")}) in ${((Date.now() - t0) / 60000).toFixed(1)} min -> ${status}`);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -334,7 +356,12 @@ async function main() {
         continue;
       }
       idle = IDLE_MIN_MS;
-      await work(c.job);
+      const { id } = c.job;
+      await work(c.job).catch(async (e: Error) => {
+        // tell the page rather than leave the person waiting
+        console.log(`  job ${id} went wrong: ${e.message}`);
+        await post({ id, routes: [], error: "the helper could not finish this one" });
+      });
     } catch (e) {
       console.log(`  ${(e as Error).message}`);
       await sleep(idle);

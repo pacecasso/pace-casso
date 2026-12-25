@@ -48,6 +48,12 @@ const MAX_MISS_M = 100;
 const HOLE_M = 100;
 /** 400 m faster than this is a bike or a car (the world record is 43 s, but not in the middle of a logo) */
 const MIN_400_S = 60;
+/** a point this fast from the last good one, with the recording back at a normal pace soon after, is a GPS jump (m/s) */
+const JUMP_MS = 10;
+const JUMP_POINTS = 10;
+const JUMP_S = 30;
+/** a recorder may miss the time on a few points; more than this share and it is not a recording */
+const MAX_UNTIMED = 0.02;
 /** real GPS wanders by metres; a recording this close to our own line was drawn, not run */
 const PERFECT_M = 0.7;
 
@@ -93,8 +99,8 @@ function sample(line: XY[], hole = Infinity): XY[] {
     const b = line[i];
     const d = dist(a, b);
     const n = d > hole ? 1 : Math.max(1, Math.ceil(d / STEP_M));
-    // a standing runner adds nothing
-    if (d < 1 && i < line.length - 1 && dist(out[out.length - 1], b) < STEP_M / 2) continue;
+    // a standing runner, or one recorded every second, adds nothing between steps
+    if (d < STEP_M && i < line.length - 1 && dist(out[out.length - 1], b) < STEP_M / 2) continue;
     for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
@@ -131,6 +137,44 @@ function passedInOrder(route: XY[], run: XY[]): boolean[] {
   return passed;
 }
 
+/** at most `max` of them, evenly spread: a file made to be huge must not tie up the server */
+function atMost<T>(list: T[], max: number): T[] {
+  if (list.length <= max) return list;
+  const every = list.length / max;
+  return Array.from({ length: max }, (_, i) => list[Math.floor(i * every)]);
+}
+
+/**
+ * The recording without its GPS jumps. Beside tall buildings a phone now and
+ * then puts a point or a few 100 m away and comes straight back; one of those
+ * read as 400 m in 2 seconds and an honest run was refused (review, Dec 25).
+ * A car does not come back to a running pace, so it is still seen.
+ */
+function withoutJumps(run: RunPoint[], xy: XY[]): number[] {
+  const speed = (a: number, b: number) => {
+    const s = ((run[b].t ?? 0) - (run[a].t ?? 0)) / 1000;
+    const d = dist(xy[a], xy[b]);
+    return d <= NEAR_M ? 0 : s > 0 ? d / s : Infinity;
+  };
+  let from = 0;
+  let to = run.length - 1;
+  // the first and last fix are the likeliest to be off
+  for (let k = 0; k < 3 && to - from > 3 && speed(from, from + 1) > JUMP_MS && speed(from + 1, from + 2) <= JUMP_MS; k++) from++;
+  for (let k = 0; k < 3 && to - from > 3 && speed(to - 1, to) > JUMP_MS && speed(to - 2, to - 1) <= JUMP_MS; k++) to--;
+  const keep = [from];
+  for (let i = from + 1; i <= to; i++) {
+    const last = keep[keep.length - 1];
+    if (speed(last, i) > JUMP_MS)
+      for (let j = i + 1; j <= Math.min(to, i + JUMP_POINTS) && (run[j].t ?? 0) - (run[last].t ?? 0) <= JUMP_S * 1000; j++)
+        if (speed(last, j) <= JUMP_MS) {
+          i = j;
+          break;
+        }
+    keep.push(i);
+  }
+  return keep;
+}
+
 function longestMiss(passed: boolean[]): number {
   let worst = 0;
   let now = 0;
@@ -156,7 +200,9 @@ function fastest400(xy: XY[], t: number[]): number | null {
   return best;
 }
 
-export function checkRun(plan: PlannedRoute, run: RunPoint[], now = Date.now()): RunCheck {
+export function checkRun(plan: PlannedRoute, recorded: RunPoint[], now = Date.now()): RunCheck {
+  const withTime = recorded.filter((p) => p.t !== null);
+  let run = recorded.length - withTime.length <= recorded.length * MAX_UNTIMED ? withTime : recorded;
   const [lat0, lng0] = plan.points[0];
   const kx = 111320 * Math.cos((lat0 * Math.PI) / 180);
   const flat = (lat: number, lng: number): XY => [(lng - lng0) * kx, (lat - lat0) * 110540];
@@ -176,11 +222,19 @@ export function checkRun(plan: PlannedRoute, run: RunPoint[], now = Date.now()):
     }
   }
 
-  const xy = run.map((p) => flat(p.lat, p.lng));
+  let xy = run.map((p) => flat(p.lat, p.lng));
+  if (run === withTime && run.length > 2 && !run.some((p, i) => i > 0 && p.t! < run[i - 1].t!)) {
+    const keep = withoutJumps(run, xy);
+    run = keep.map((i) => run[i]);
+    xy = keep.map((i) => xy[i]);
+  }
   const steps = xy.slice(1).map((p, i) => dist(xy[i], p));
-  const samples = sample(xy, HOLE_M);
+  const samples = atMost(sample(xy, HOLE_M), 60_000);
   // spots nowhere near the route (the way there and home) cannot answer for any of it
-  const close = samples.filter((p) => once.some((q) => dist(p, q) <= NEAR_M));
+  const close = atMost(
+    samples.filter((p) => once.some((q) => Math.abs(p[0] - q[0]) <= NEAR_M && dist(p, q) <= NEAR_M)),
+    Math.max(2000, ways[0].length * 3),
+  );
 
   let passed: boolean[] = new Array<boolean>(ways[0].length).fill(false);
   let count = 0;
