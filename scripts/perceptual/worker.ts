@@ -279,8 +279,9 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     const lineArt = existsSync(png) ? dataUrl(png) : null;
     // a second drawing to choose from, when simplify.py made one (Nov 11): the
     // bold shape beside the detailed one, whichever kept the picture first
-    const png2 = path.join(dir, "lineart-2.png");
-    const lineArts = lineArt ? [lineArt, ...(existsSync(png2) ? [dataUrl(png2)] : [])] : [];
+    // and a third with the person in the logo redrawn (people.py, Dec 25)
+    const more = [2, 3].map((n) => path.join(dir, `lineart-${n}.png`)).filter((f) => existsSync(f));
+    const lineArts = lineArt ? [lineArt, ...more.map(dataUrl)] : [];
     // the name it read off the upload; the page sends it back with the touched-up drawing
     const wordsFile = path.join(dir, "lineart.words.txt");
     const words = existsSync(wordsFile) ? readFileSync(wordsFile, "utf8").trim() || null : null;

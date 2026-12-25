@@ -493,6 +493,12 @@ def photo_subject(path):
     return mask, np.where(mask, np.maximum(parts, 1), 0)
 
 
+# a person who is a small part of the mark, whose head the drawings above melted
+# into the body, is drawn once more by people.py as an EXTRA choice at the end
+# (live since Dec 25; SIMP_PEOPLE=0 = as before)
+PEOPLE = os.environ.get("SIMP_PEOPLE", "1") != "0"
+
+
 def line_art(path, words_mode="keep"):
     """the drawing shown first (see line_art_options)"""
     return line_art_options(path, words_mode)[0]
@@ -536,7 +542,14 @@ def line_art_options(path, words_mode="keep", name=None):
     except ValueError:            # nothing but words
         mask, parts = np.zeros((HI, HI), bool), None
     out = []
-    for strokes in mark_options(mask, parts, MARK_LEN if words else MAX_LEN):
+    options = mark_options(mask, parts, MARK_LEN if words else MAX_LEN)
+    if PEOPLE and mask.any():
+        try:
+            import people as Q
+            if Q.lost(mask, options[0]): options = options + [Q.people(mask)]
+        except Exception as e:      # the drawings above stand on their own
+            print(f"person drawing failed: {e!r}")
+    for strokes in options:
         letters = []
         if words:
             strokes, letters = lay_out(strokes, words)
