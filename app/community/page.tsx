@@ -44,9 +44,8 @@ export default function CommunityPage() {
             <section className="rounded-lg border border-pace-line bg-pace-white p-5">
               <h2 className="font-bebas text-xl tracking-[0.1em]">Run a proven route</h2>
               <p className="mt-2 text-sm leading-relaxed text-pace-muted">
-                The gallery holds routes that blind judges named correctly and
-                that were checked block by block against walking directions.
-                Download the GPX and run one today.
+                The gallery holds real routes on New York streets, from 5 km
+                up. Download the GPX and run one today.
               </p>
               <Link href="/gallery" className="pace-btn-ghost mt-4 inline-block px-6">
                 Open the gallery
@@ -78,8 +77,8 @@ export default function CommunityPage() {
           </section>
 
           <div className="mt-10">
-            <Link href="/create" className="pace-btn-primary px-8">
-              Start creating
+            <Link href="/draw" className="pace-btn-primary px-8">
+              Draw my logo
             </Link>
           </div>
         </div>

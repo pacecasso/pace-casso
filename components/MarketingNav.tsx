@@ -8,9 +8,8 @@ const CTA_CLASS =
 /**
  * Same structure as `public/landing.html` nav: logo, centered links, yellow CTA.
  *
- * `cta` replaces the yellow button. /draw uses it: there "Start Creating" led
- * away to the /create city picker, which the Nov 11 reviewer took for a broken
- * link in the middle of uploading a logo.
+ * `cta` replaces the yellow button. /draw uses it: there a link to /draw itself
+ * would look broken in the middle of uploading a logo.
  */
 export default function MarketingNav({ cta }: { cta?: { href: string; label: string } }) {
   // fixed to the top on wide screens only: on a phone the two-row header is
@@ -44,12 +43,12 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
           >
             Home
           </Link>
-          {/* Nov 24 review 6: the logo upload was reachable only from a button below the fold */}
+          {/* the logo upload is the yellow button; sketching by hand is linked from Home, How It Works and Help */}
           <Link
-            href="/draw"
+            href="/rewards"
             className="pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-ink transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]"
           >
-            Draw My Logo
+            Rewards
           </Link>
           <Link
             href="/gallery"
@@ -83,10 +82,10 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
             {cta.label}
           </a>
         ) : (
-          /* ?new=1 — "Start Creating" always begins a clean design, never
-             drops the user back into a half-finished draft. */
-          <Link href="/create?new=1" className={CTA_CLASS}>
-            Start Creating
+          /* Dec 25: this was "Start Creating", which led to the sketching tool
+             while the menu said "Draw My Logo". One main button, one place. */
+          <Link href="/draw" className={CTA_CLASS}>
+            Draw My Logo
           </Link>
         )}
       </div>

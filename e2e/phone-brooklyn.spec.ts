@@ -22,8 +22,7 @@ test.skip(!process.env.PHONE_E2E, "live phone flow: set PHONE_E2E=1 to run");
 
 test("brooklyn draft and edit on a phone", async ({ page }) => {
   test.setTimeout(6 * 60_000);
-  await page.goto(BASE, { waitUntil: "domcontentloaded" });
-  await page.getByRole("link", { name: "Start Creating", exact: true }).first().click();
+  await page.goto(`${BASE}/create?new=1`, { waitUntil: "domcontentloaded" });
 
   // city gate is a <select>, and the Continue button names the chosen city
   await page.getByRole("combobox").first().selectOption({ label: "Brooklyn — New York City" });

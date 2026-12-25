@@ -23,36 +23,42 @@ export default function HowPage() {
             </span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            You bring a shape. We turn it into a route on real streets that you
-            can run and download. Four steps.
+            You bring a logo or a picture. We turn it into a route on real
+            streets that you can run and download. Four steps.
           </p>
 
           <ol className="mt-10 flex flex-col gap-5">
             <StepCard
               num="01"
-              title="Pick your city"
-              body="Manhattan, Brooklyn, Chicago, San Francisco, or Washington DC."
+              title="Upload your picture"
+              body="A logo, a drawing or a photo. New York City only for now. Bold, simple shapes work best."
             />
             <StepCard
               num="02"
-              title="Give us a shape"
-              body="Upload a picture, or draw one yourself on the map. Bold, simple shapes work best — a heart, an animal, a symbol. Fine detail and lettering get lost once the route follows real streets."
+              title="Check the line drawing"
+              body="We turn your picture into a few simple lines, because that is what goes on the streets. Erase what you do not want, or add a line with the pen."
             />
             <StepCard
               num="03"
-              title="We put it on the map"
-              body="We find good spots around the city and fit your shape to walkable streets. Pick the version you like, then drag any part of the line to adjust it."
+              title="Pick your route"
+              body="We search Manhattan, Brooklyn and Queens for streets that fit and show you up to five versions at different lengths. The star marks the one that looks most like your picture."
             />
             <StepCard
               num="04"
               title="Download and run it"
-              body="Export to your watch (GPX) or take the turn-by-turn list with you. Run it, share the picture."
+              body="Get the GPX file for your running app or watch, with every turn marked. Run it, share the picture."
             />
           </ol>
 
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-10 sm:flex-row sm:justify-center">
-            <Link href="/create" className="pace-btn-primary px-8">
-              Start creating
+            <Link href="/draw" className="pace-btn-primary px-8">
+              Draw my logo
+            </Link>
+            <Link
+              href="/create?new=1"
+              className="font-bebas text-sm tracking-[0.14em] text-pace-blue underline-offset-4 hover:underline"
+            >
+              Or sketch it yourself on the map, in 5 cities
             </Link>
             <Link
               href="/help"

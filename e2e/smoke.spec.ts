@@ -121,11 +121,11 @@ test.describe("smoke", () => {
     ).toBeVisible();
   });
 
-  test("landing has primary CTA to create", async ({ page }) => {
+  test("landing has one main button, to the logo upload", async ({ page }) => {
     await page.goto("/landing.html");
     await expect(
-      page.getByRole("link", { name: "Start Creating", exact: true }),
-    ).toBeVisible();
+      page.locator("#site-nav").getByRole("link", { name: "Draw My Logo", exact: true }),
+    ).toHaveAttribute("href", "/draw");
   });
 
   test("create flow shows city gate", async ({ page }) => {

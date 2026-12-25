@@ -12,8 +12,16 @@ export default function PrivacyPage() {
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             A full privacy policy will be published before we collect personal data
             or run accounts at scale. For now, the app stores your create-flow
-            draft in your browser only; we do not upload your traced photo to our
-            servers.
+            draft in your browser only.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+            Draw My Logo: the picture you upload is sent to us, because our computer draws the routes. If you give an
+            email address there, it is used to tell you when they are ready.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+            Rewards: the run you send in is checked on our server and then forgotten. We keep a scrambled fingerprint of
+            the run (made from its start and finish) and of your email address, so that nobody can claim twice. We do not
+            keep the address itself or where you ran.
           </p>
         </div>
       </main>
