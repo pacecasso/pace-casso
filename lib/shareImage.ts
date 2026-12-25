@@ -209,3 +209,75 @@ export async function drawShareImage(
   ctx.fillText("pacecasso.com/draw", S - pad, S - 50);
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
+
+const MAP_CREDIT = "Map: Esri, HERE, Garmin, © OpenStreetMap contributors";
+
+/**
+ * Browser only. The picture of a PCR, a route someone really ran: the street
+ * map edge to edge with the route on it, and a blue bar that says what they
+ * ran (Ralph picked this one of three, Dec 25: without the streets nobody
+ * would know it is GPS art). So without its map there is no picture: null.
+ */
+export async function drawPcrImage(points: [number, number][], title: string, stats: string): Promise<Blob | null> {
+  const S = SHARE_SIZE;
+  const bar = 280;
+  const canvas = document.createElement("canvas");
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || points.length < 2) return null;
+  const css = getComputedStyle(document.body);
+  const face = (name: string) => `${css.getPropertyValue(name).trim() || "Impact"}, Impact, Arial, sans-serif`;
+  const big = face("--font-anton");
+  const small = face("--font-bebas");
+  await Promise.all([document.fonts.load(`90px ${big}`), document.fonts.load(`50px ${small}`)]).catch(() => null);
+
+  const view = mapView(points, { x: 0, y: 0, w: S, h: S - bar }, 90);
+  const [logo, ...tiles] = await Promise.all([loadImage("/brand/logo.png"), ...view.tiles.map(loadTile)]);
+  if (tiles.length === 0 || tiles.some((t) => t === null)) return null;
+  view.tiles.forEach((t, i) => ctx.drawImage(tiles[i] as HTMLImageElement, t.left, t.top, t.size + 0.5, t.size + 0.5));
+  // a light wash, so the route stands out from the orange roads of the map
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillRect(0, 0, S, S - bar);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (const [colour, width] of [["#ffffff", 24], ["#e4002b", 14]] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    view.line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+  }
+  ctx.font = "18px Arial, Helvetica, sans-serif";
+  ctx.textAlign = "right";
+  const credit = ctx.measureText(MAP_CREDIT).width;
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.fillRect(S - credit - 24, S - bar - 30, credit + 24, 30);
+  ctx.fillStyle = "#374151";
+  ctx.fillText(MAP_CREDIT, S - 12, S - bar - 9);
+
+  ctx.fillStyle = "#1a73e8";
+  ctx.fillRect(0, S - bar, S, bar);
+  const tile = 200;
+  if (logo) {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(S - 40 - tile, S - bar + 40, tile, tile, 20);
+    ctx.fill();
+    ctx.drawImage(logo, S - 40 - tile + 10, S - bar + 50, tile - 20, tile - 20);
+  }
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffffff";
+  const room = S - 56 - 40 - tile - 40;
+  /** as large as fits; a very long name is squeezed a little at the end */
+  const write = (text: string, y: number, font: string, size: number, least: number) => {
+    let px = size;
+    do ctx.font = `${px}px ${font}`;
+    while (ctx.measureText(text).width > room && (px -= 4) >= least);
+    ctx.fillText(text, 56, y, room);
+  };
+  write(title.toUpperCase(), S - bar + 130, big, 92, 40);
+  write(stats.toUpperCase(), S - bar + 198, small, 52, 30);
+  write("PACECASSO.COM", S - bar + 246, small, 36, 30);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+}

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, KM_PER_MI, useRunnerProfile, withMiles, type DistanceUnit } from "../lib/runnerProfile";
+import { handOver, onTouchScreen } from "../lib/handOver";
 import { drawShareImage } from "../lib/shareImage";
 import { gpxWithCues, tcxCourse } from "../lib/turnCues";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
@@ -297,14 +298,8 @@ function download(route: Route, title: string, kind: "gpx" | "tcx" = "gpx", pace
   return a.download;
 }
 
-/** a phone or tablet: its downloads go to a Files app, not a Downloads folder, and it has a share sheet */
-const onTouchScreen = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-
 /**
- * The share picture: the upload beside its route, as a PNG. On a phone it is
- * handed to the phone's own share sheet (save to Photos, Instagram, Messages):
- * a download there lands in the Files app, where nobody looks for a picture.
- * Everywhere else, and on a phone that cannot share a file, it is downloaded.
+ * The share picture: the upload beside its route, as a PNG (lib/handOver.ts).
  * Returns the file's name and what was done with it, or null if the picture
  * could not be made or the share sheet was closed without choosing.
  */
@@ -317,25 +312,8 @@ async function downloadShare(
   const blob = await drawShareImage(route.points, picture, stats).catch(() => null);
   if (!blob) return null;
   const name = `pacecasso-${fileSlug(title)}-${route.km.toFixed(1)}km.png`;
-  if (onTouchScreen() && typeof navigator.canShare === "function") {
-    const files = [new File([blob], name, { type: "image/png" })];
-    if (navigator.canShare({ files })) {
-      try {
-        await navigator.share({ files });
-        return { name, kind: "shared" };
-      } catch (e) {
-        // closed without choosing: nothing to report. Anything else (the
-        // picture took too long to make and the tap no longer counts): download it.
-        if ((e as Error).name === "AbortError") return null;
-      }
-    }
-  }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  return { name, kind: "picture" };
+  const kind = await handOver(blob, name);
+  return kind && { name, kind };
 }
 
 /**

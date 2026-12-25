@@ -8,6 +8,7 @@ import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import { formatDistance } from "../lib/runnerProfile";
 import { gpxWithCues, tcxCourse } from "../lib/turnCues";
 import PcrCard, { Avatar } from "./PcrCard";
+import SharePcr from "./SharePcr";
 import ProfileForm, { type Details } from "./ProfileForm";
 
 type Me = {
@@ -389,6 +390,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                     {r.reward.practice ? "Practice code" : "Code"}: <span className="block select-all whitespace-nowrap font-mono font-bold">{r.reward.code}</span>
                   </span>
                 ) : null}
+                <SharePcr run={r} />
                 {user.shown ? (
                   <button
                     type="button"
