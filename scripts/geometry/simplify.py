@@ -494,8 +494,9 @@ def photo_subject(path):
 
 
 # a person who is a small part of the mark, whose head the drawings above melted
-# into the body, is drawn once more by people.py as an EXTRA choice at the end
-# (live since Dec 25; SIMP_PEOPLE=0 = as before)
+# into the body, is drawn once more by people.py and shown FIRST, so it is the
+# one selected (Ralph, Dec 25); the others follow in their old order
+# (SIMP_PEOPLE=0 = without it)
 PEOPLE = os.environ.get("SIMP_PEOPLE", "1") != "0"
 
 
@@ -546,7 +547,7 @@ def line_art_options(path, words_mode="keep", name=None):
     if PEOPLE and mask.any():
         try:
             import people as Q
-            if Q.lost(mask, options[0]): options = options + [Q.people(mask)]
+            if Q.lost(mask, options[0]): options = [Q.people(mask)] + options
         except Exception as e:      # the drawings above stand on their own
             print(f"person drawing failed: {e!r}")
     for strokes in options:
