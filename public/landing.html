@@ -1106,6 +1106,27 @@
           padding: 0 0.4rem;
         }
       }
+
+      /* the profile icon; on a narrow phone it would push the menu button over the logo, so it is a menu line there */
+      .nav__profile {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        color: inherit;
+      }
+      .nav__links a.nav__profile-link {
+        display: none;
+      }
+      @media (max-width: 440px) {
+        .nav__profile {
+          display: none;
+        }
+        .nav__links a.nav__profile-link {
+          display: block;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1133,6 +1154,7 @@
         <a href="/how">How It Works</a>
         <a href="/community">Community</a>
         <a href="/help">Help</a>
+        <a class="nav__profile-link" href="/profile">My profile</a>
         <button type="button" data-pace-install hidden>Install app</button>
       </div>
       <div class="nav__end">
@@ -1148,6 +1170,9 @@
           <span class="nav__toggle-bar" aria-hidden="true"></span>
           <span class="nav__toggle-bar" aria-hidden="true"></span>
         </button>
+        <a class="nav__profile" href="/profile" aria-label="My profile" title="My profile">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+        </a>
         <div class="nav__cta">
           <a class="btn btn--yellow" href="/draw">Draw My Logo</a>
         </div>
@@ -1355,8 +1380,8 @@
           <article class="community-card">
             <h3>What&apos;s ahead</h3>
             <p>
-              Profiles, saved routes across devices, and spotlights are on the
-              roadmap. For now, drafts stay in your browser—see Help for details.
+              Profiles are here: keep the logos you ran and the rewards you
+              earned in one place. Drafts still stay in your browser.
             </p>
           </article>
         </div>

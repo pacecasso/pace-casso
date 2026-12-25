@@ -1,7 +1,8 @@
 import assert from "node:assert";
 import { POST } from "../app/api/rewards/claim/route";
 import { REWARD_CAMPAIGNS } from "./rewardCampaigns";
-import { claimReward, cleanEmail, cleanPoints, memoryStore, newCode, type RewardStore } from "./rewards";
+import { memoryKv, type Kv } from "./kv";
+import { claimReward, cleanEmail, cleanPoints, newCode } from "./rewards";
 import type { RunPoint } from "./runCheck";
 import type { LatLng } from "./turnCues";
 
@@ -27,9 +28,9 @@ function run(line: LatLng[], t0 = T0): RunPoint[] {
 }
 
 async function main() {
-  const line = GAS.route.points;
-  const store = memoryStore();
-  const claim = (email: string, r: RunPoint[], s: RewardStore = store) => claimReward(s, GAS.id, email, r, NOW);
+  const line = GAS.routes[0].route.points;
+  const store = memoryKv();
+  const claim = (email: string, r: RunPoint[], s: Kv = store) => claimReward(s, GAS.id, email, r, NOW);
 
   const first = await claim("a@x.com", run(line));
   assert.ok(first?.status === "code" && !first.again && /^TEST-[A-Z2-9]{8}$/.test(first.code), JSON.stringify(first));
@@ -42,21 +43,28 @@ async function main() {
   assert.ok(other?.status === "code" && !other.again && other.code !== first.code, "another person's own run");
   assert.strictEqual((await claim("c@x.com", run([...line].reverse(), T0 + 10_000_000)))?.status, "code", "run the other way round");
 
+  // the other place counts just as much, and is not a second reward
+  const uptown = GAS.routes[1].route.points;
+  const far = await claim("f@x.com", run(uptown, T0 + 20_000_000));
+  assert.ok(far?.status === "code" && far.routeId === GAS.routes[1].routeId && first.routeId === GAS.routes[0].routeId);
+  const both = await claim("a@x.com", run(uptown, T0 + 30_000_000));
+  assert.ok(both?.status === "code" && both.again && both.code === first.code, "both places are still one reward");
+
   assert.strictEqual((await claim("d@x.com", run(line.slice(0, Math.floor(line.length * 0.7)), T0 + 1)))?.status, "failed", "two letters are not GAS");
   assert.strictEqual((await claim("d@x.com", run(line, Date.parse("2026-11-01T15:00:00Z"))))?.status, "too-old");
   assert.strictEqual(await claimReward(store, "nike", "d@x.com", run(line), NOW), null);
 
   // stopped halfway (the run was noted, the code was not): the same person can finish
-  const half = memoryStore();
+  const half = memoryKv();
   let broken = true;
-  const flaky: RewardStore = { ...half, setNew: async (k, v) => { if (broken && k.includes(":person:")) throw new Error("down"); return half.setNew(k, v); } };
+  const flaky: Kv = { ...half, setNew: async (k, v) => { if (broken && k.includes(":person:")) throw new Error("down"); return half.setNew(k, v); } };
   await assert.rejects(claim("e@x.com", run(line), flaky));
   broken = false;
   assert.strictEqual((await claim("e@x.com", run(line), flaky))?.status, "code");
 
   // nothing personal is kept
   const seen: string[] = [];
-  await claim("someone@example.com", run(line), { ...memoryStore(), setNew: async (k, v) => (seen.push(k, v), true) });
+  await claim("someone@example.com", run(line), { ...memoryKv(), setNew: async (k, v) => (seen.push(k, v), true) });
   assert.ok(!seen.join().includes("someone") && !/4\d\.\d{3}/.test(seen.join()), "no address or place in the store");
 
   assert.strictEqual(cleanEmail(" Me@Site.COM "), "me@site.com");

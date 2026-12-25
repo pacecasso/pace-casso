@@ -1,15 +1,21 @@
 import { getDrawGalleryRun } from "./drawGallery";
 import type { PlannedRoute } from "./runCheck";
 
+/** one place the logo can be run */
+export type RewardRoute = {
+  /** gallery route the runner follows; its GPX is at /api/curated-gpx/<routeId> */
+  routeId: string;
+  place: string;
+  route: PlannedRoute;
+};
+
 export type RewardCampaign = {
   id: string;
   sponsor: string;
   title: string;
-  place: string;
   reward: string;
-  /** gallery route the runner follows; its GPX is at /api/curated-gpx/<routeId> */
-  routeId: string;
-  route: PlannedRoute;
+  /** any one of them earns the reward, once per person */
+  routes: RewardRoute[];
   /** runs from before this do not count */
   since: string;
   codePrefix: string;
@@ -17,18 +23,19 @@ export type RewardCampaign = {
   live: boolean;
 };
 
-const GAS = getDrawGalleryRun("draw-gas");
-if (!GAS) throw new Error("the GAS route is missing from the gallery");
+function fromGallery(routeId: string): RewardRoute {
+  const run = getDrawGalleryRun(routeId);
+  if (!run) throw new Error(`${routeId} is missing from the gallery`);
+  return { routeId, place: run.area, route: { points: run.coords } };
+}
 
 export const REWARD_CAMPAIGNS: RewardCampaign[] = [
   {
     id: "gas-digital",
     sponsor: "Gas Digital",
     title: "Run GAS",
-    place: GAS.area,
     reward: "One free month of the Gas Digital network",
-    routeId: GAS.id,
-    route: { points: GAS.coords },
+    routes: [fromGallery("draw-gas-manhattan"), fromGallery("draw-gas")],
     since: "2026-12-25T00:00:00-05:00",
     codePrefix: "TEST",
     live: false,

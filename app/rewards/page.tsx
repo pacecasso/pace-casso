@@ -4,16 +4,18 @@ import { REWARD_CAMPAIGNS } from "../../lib/rewardCampaigns";
 import { alongMeters } from "../../lib/turnCues";
 
 export default function RewardsPage() {
-  const cards: RewardCardData[] = REWARD_CAMPAIGNS.map(({ id, sponsor, title, place, reward, routeId, route, live }) => ({
+  const cards: RewardCardData[] = REWARD_CAMPAIGNS.map(({ id, sponsor, title, reward, routes, live }) => ({
     id,
     sponsor,
     title,
-    place,
     reward,
-    routeId,
     live,
-    points: route.points,
-    routeM: alongMeters(route.points)[route.points.length - 1],
+    routes: routes.map(({ routeId, place, route }) => ({
+      routeId,
+      place,
+      points: route.points,
+      routeM: alongMeters(route.points)[route.points.length - 1],
+    })),
   }));
   return (
     <>

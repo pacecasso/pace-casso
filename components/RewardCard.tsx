@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import type { ClaimResult } from "../lib/rewards";
-import { parseRun } from "../lib/runCheck";
+import { packRun, readRunFile } from "../lib/runFile";
 import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import type { LatLng } from "../lib/turnCues";
 
@@ -16,25 +17,22 @@ export type RewardCardData = {
   id: string;
   sponsor: string;
   title: string;
-  place: string;
   reward: string;
-  routeId: string;
   live: boolean;
-  points: LatLng[];
-  routeM: number;
+  routes: { routeId: string; place: string; points: LatLng[]; routeM: number }[];
 };
 
 const NONE: LatLng[] = [];
-const MAX_BYTES = 30_000_000;
-/** the server takes at most this many points (lib/rewards.ts MAX_POINTS) */
-const MAX_POINTS = 40_000;
+/** onProfile: the run was also saved to the signed-in person's profile */
+type Answer = ClaimResult & { onProfile?: boolean };
 
 export default function RewardCard({ card }: { card: RewardCardData }) {
+  const [routeId, setRouteId] = useState(card.routes[0].routeId);
   const [email, setEmail] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ClaimResult | null>(null);
+  const [result, setResult] = useState<Answer | null>(null);
   const [line, setLine] = useState<LatLng[] | null>(null);
   const answer = useRef<HTMLDivElement>(null);
 
@@ -45,20 +43,17 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
     if (!file) return setError("Choose your run file first.");
     setBusy(true);
     try {
-      if (file.size > MAX_BYTES) throw new Error("That file is too big to be a run.");
-      const run = parseRun(await file.text());
-      if (run.length < 2)
-        throw new Error("We could not find a run in that file. It should be a GPX or TCX file; in Strava use Export GPX, not Export Original.");
-      if (run.length > MAX_POINTS) throw new Error("That recording is too long for us to check. Export just the run on this route.");
+      const run = await readRunFile(file);
       const res = await fetch("/api/rewards/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ campaign: card.id, email, points: run.map((p) => [+p.lat.toFixed(6), +p.lng.toFixed(6), p.t]) }),
+        body: JSON.stringify({ campaign: card.id, email, points: packRun(run) }),
       }).catch(() => null);
-      const body = (await res?.json().catch(() => null)) as (ClaimResult & { error?: string }) | null;
+      const body = (await res?.json().catch(() => null)) as (Answer & { error?: string }) | null;
       if (!res?.ok || !body) throw new Error(body?.error ?? "We could not reach the site. Check your connection and try again.");
       setLine(run.map((p) => [p.lat, p.lng]));
       setResult(body);
+      setRouteId(body.routeId);
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not read that file.");
     } finally {
@@ -67,6 +62,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
     }
   }
 
+  const route = card.routes.find((r) => r.routeId === routeId) ?? card.routes[0];
   const won = result?.status === "code";
   return (
     <section className="mt-8 rounded-xl border border-pace-line bg-pace-white p-4 shadow-sm sm:p-6" aria-labelledby={`${card.id}-title`}>
@@ -75,7 +71,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         {card.title}
       </h2>
       <p className="mt-1 text-sm">
-        {card.place} · {kmAndMiles(card.routeM)}
+        {card.routes.length > 1 ? `${card.routes.length} places to run it. Pick one.` : `${route.place} · ${kmAndMiles(route.routeM)}`}
       </p>
       <p className="mt-3 text-lg font-semibold text-pace-blue">{card.reward}</p>
       {card.live ? null : (
@@ -84,11 +80,39 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         </p>
       )}
 
+      {card.routes.length > 1 ? (
+        <fieldset className="mt-4 grid gap-2 sm:grid-cols-2">
+          <legend className="sr-only">Where to run it</legend>
+          {card.routes.map((r) => (
+            <label
+              key={r.routeId}
+              className={`flex cursor-pointer items-start gap-3 rounded border-2 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-pace-yellow ${r === route ? "border-pace-blue" : "border-pace-line"}`}
+            >
+              <input
+                type="radio"
+                name={`${card.id}-place`}
+                checked={r === route}
+                onChange={() => {
+                  setRouteId(r.routeId);
+                  setLine(null);
+                  setResult(null);
+                }}
+                className="mt-1 accent-pace-blue"
+              />
+              <span>
+                <strong className="block">{r.place}</strong>
+                {kmAndMiles(r.routeM)}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+
       <div className="mt-4 h-[380px]">
         <Step5PreviewMap
-          key={line ? "run" : "route"}
-          routeLine={line ?? card.points}
-          originalArt={line ? card.points : NONE}
+          key={`${route.routeId}-${line ? "run" : "route"}`}
+          routeLine={line ?? route.points}
+          originalArt={line ? route.points : NONE}
           showOriginalArt={Boolean(line)}
           showEndpoints={!line}
           pageScroll
@@ -103,7 +127,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         <li>
           <strong>Get the route</strong> and load it into your running app or watch.
           <br />
-          <a href={`/api/curated-gpx/${card.routeId}`} download className="pace-btn-ghost pace-btn-ghost--sm mt-2 inline-block">
+          <a href={`/api/curated-gpx/${route.routeId}`} download className="pace-btn-ghost pace-btn-ghost--sm mt-2 inline-block">
             Download the route
           </a>
         </li>
@@ -150,7 +174,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
               {busy ? "Checking..." : "Check my run"}
             </button>
             <p className="text-xs text-pace-muted">
-              One reward per person. We check your run and then forget it. We keep only a scrambled fingerprint of the run
+              One reward per person. We check your run and do not keep the recording. We keep only a scrambled fingerprint of the run
               and of your email, so nobody can claim twice.
             </p>
           </form>
@@ -168,6 +192,13 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
                   {result.again ? "You already have a code. Here it is again:" : card.live ? "Here is your code:" : "Here is your practice code:"}
                 </p>
                 <p className="mt-2 select-all font-mono text-2xl font-bold tracking-wider">{result.code}</p>
+                <p className="mt-2 text-sm">
+                  {result.onProfile ? "It is saved on " : "Want to keep it? Make a profile, then send this run in again: "}
+                  <Link href="/profile" className="text-pace-blue underline underline-offset-2">
+                    {result.onProfile ? "your profile" : "my profile"}
+                  </Link>
+                  .
+                </p>
               </>
             ) : result.status === "run-used" ? (
               <p className="mt-2 text-sm">Someone has already used this run. Send in one you ran yourself.</p>

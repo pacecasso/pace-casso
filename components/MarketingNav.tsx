@@ -18,7 +18,7 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
   // top of the result maps on a laptop screen (Nov 24 blind review).
   return (
     <header className={`z-50 bg-pace-white shadow-sm ${cta ? "" : "lg:sticky lg:top-0"}`}>
-      <div className="pace-app-nav flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="pace-app-nav flex flex-wrap items-center justify-between gap-x-2 gap-y-3 sm:gap-x-4">
         <Link
           href="/landing.html"
 
@@ -76,6 +76,14 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
           </Link>
           <InstallAppButton className="max-sm:hidden! pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-blue transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]" />
         </nav>
+        <Link
+          href="/profile"
+          aria-label="My profile"
+          title="My profile"
+          className="order-2 ml-auto inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-full text-pace-ink transition hover:text-pace-yellow sm:w-10 lg:ml-0"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+        </Link>
         {cta ? (
           // a plain link: the full page load also clears a half-made upload on the same page
           <a href={cta.href} className={CTA_CLASS}>

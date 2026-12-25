@@ -93,7 +93,7 @@ export default function HelpPage() {
             <p>
               Your picture is sent to our drawing computer to make the route. We keep a copy there so we can improve
               the drawings; it is not published or shared. The results page has its own link, which you can bookmark
-              or share. There are no accounts.
+              or share. You do not need an account; a profile is only for keeping your runs and rewards.
             </p>
           </Section>
 

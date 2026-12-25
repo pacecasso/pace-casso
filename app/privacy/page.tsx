@@ -10,18 +10,22 @@ export default function PrivacyPage() {
             Privacy
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            A full privacy policy will be published before we collect personal data
-            or run accounts at scale. For now, the app stores your create-flow
-            draft in your browser only.
+            A full privacy policy will be published before we run accounts at
+            scale. The routes you sketch stay in your browser.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            Draw My Logo: the picture you upload is sent to us, because our computer draws the routes. If you give an
-            email address there, it is used to tell you when they are ready.
+            Draw My Logo: the picture you upload is sent to us, because our computer draws the routes.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             Rewards: the run you send in is checked on our server and then forgotten. We keep a scrambled fingerprint of
             the run (made from its start and finish) and of your email address, so that nobody can claim twice. We do not
             keep the address itself or where you ran.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+            Profiles: we keep the name you type, and for each run you add which route it was, the date, distance and time,
+            and any reward code. We do not keep the recording. One cookie keeps you signed in. Your face, fingerprint and
+            PIN never leave your device; we only get a key that proves it is you. Delete my profile, on your profile page,
+            removes all of this except the scrambled fingerprints that stop a run from being used twice.
           </p>
         </div>
       </main>
