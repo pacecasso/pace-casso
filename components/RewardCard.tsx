@@ -16,13 +16,11 @@ const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
 export type RewardCardData = {
   id: string;
   sponsor: string;
-  title: string;
   reward: string;
   live: boolean;
-  routes: { routeId: string; place: string; points: LatLng[]; routeM: number }[];
+  routes: { routeId: string; title: string; place: string; points: LatLng[]; routeM: number }[];
 };
 
-const NONE: LatLng[] = [];
 /** onProfile: the run was also saved to the signed-in person's profile */
 type Answer = ClaimResult & { onProfile?: boolean };
 
@@ -68,11 +66,8 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
     <section className="mt-8 rounded-xl border border-pace-line bg-pace-white p-4 shadow-sm sm:p-6" aria-labelledby={`${card.id}-title`}>
       <p className="font-bebas text-sm tracking-[0.14em] text-pace-muted">{card.sponsor}</p>
       <h2 id={`${card.id}-title`} className="font-pace-heading text-2xl uppercase tracking-wide">
-        {card.title}
+        Upload your run
       </h2>
-      <p className="mt-1 text-sm">
-        {card.routes.length > 1 ? `${card.routes.length} places to run it. Pick one.` : `${route.place} · ${kmAndMiles(route.routeM)}`}
-      </p>
       <p className="mt-3 text-lg font-semibold text-pace-blue">{card.reward}</p>
       {card.live ? null : (
         <p className="mt-2 rounded border-l-2 border-pace-yellow bg-pace-warm px-3 py-2 text-sm">
@@ -80,113 +75,56 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         </p>
       )}
 
-      {card.routes.length > 1 ? (
-        <fieldset className="mt-4 grid gap-2 sm:grid-cols-2">
-          <legend className="sr-only">Where to run it</legend>
-          {card.routes.map((r) => (
-            <label
-              key={r.routeId}
-              className={`flex cursor-pointer items-start gap-3 rounded border-2 px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-pace-yellow ${r === route ? "border-pace-blue" : "border-pace-line"}`}
-            >
-              <input
-                type="radio"
-                name={`${card.id}-place`}
-                checked={r === route}
-                onChange={() => {
-                  setRouteId(r.routeId);
-                  setLine(null);
-                  setResult(null);
-                }}
-                className="mt-1 accent-pace-blue"
-              />
-              <span>
-                <strong className="block">{r.place}</strong>
-                {kmAndMiles(r.routeM)}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
-
-      <div className="mt-4 h-[380px]">
-        <Step5PreviewMap
-          key={`${route.routeId}-${line ? "run" : "route"}`}
-          routeLine={line ?? route.points}
-          originalArt={line ? route.points : NONE}
-          showOriginalArt={Boolean(line)}
-          showEndpoints={!line}
-          pageScroll
-          slim
-        />
-      </div>
-      <p className="mt-2 text-xs text-pace-muted">
-        {line ? "Green dashes: the route. Red: your run." : "Green dot: start. Black dot: finish. You can run it in either direction."}
-      </p>
-
-      <ol className="mt-6 ml-4 list-decimal space-y-4 text-sm leading-relaxed">
-        <li>
-          <strong>Get the route</strong> and load it into your running app or watch.
-          <br />
-          <a href={`/api/curated-gpx/${route.routeId}`} download className="pace-btn-ghost pace-btn-ghost--sm mt-2 inline-block">
-            Download the route
-          </a>
-        </li>
-        <li>
-          <strong>Run it</strong> with your app recording. Every street counts. Getting there and home does not matter.
-        </li>
-        <li>
-          <strong>Save your run as a file.</strong> On strava.com (the website, not the app) open the run, press the{" "}
-          <strong>…</strong> menu and choose <strong>Export GPX</strong>.
-        </li>
-        <li>
-          <strong>Send it in.</strong>
-          <form
-            className="mt-2 space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send();
+      <form
+        className="mt-5 space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
+        <div className="rounded-lg border-2 border-dashed border-pace-line p-5 text-center">
+          <label htmlFor={`${card.id}-file`} className="pace-btn-primary inline-block cursor-pointer px-6 py-3 text-sm">
+            {file ? "Choose another run" : "Choose your run"}
+          </label>
+          {/* no accept list: phones grey out .gpx files they do not know */}
+          <input
+            id={`${card.id}-file`}
+            type="file"
+            className="sr-only"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              // so picking the same file again after a new export counts
+              e.target.value = "";
             }}
-          >
-            <div>
-              <label htmlFor={`${card.id}-email`} className="block text-xs font-semibold">
-                Your email
-              </label>
-              <input
-                id={`${card.id}-email`}
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="mt-1 w-full max-w-sm rounded border border-pace-line bg-pace-white px-3 py-2 text-base"
-              />
-            </div>
-            <div>
-              <label htmlFor={`${card.id}-file`} className="pace-btn-ghost pace-btn-ghost--sm inline-block cursor-pointer">
-                {file ? "Choose another file" : "Choose your run"}
-              </label>
-              {/* no accept list: phones grey out .gpx files they do not know */}
-              <input id={`${card.id}-file`} type="file" className="sr-only" onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null);
-                  // so picking the same file again after a new export counts
-                  e.target.value = "";
-                }} />
-              {file ? <span className="ml-3 break-all text-xs text-pace-muted">{file.name}</span> : null}
-            </div>
-            <button type="submit" disabled={busy} className="pace-btn-primary px-6 py-3 text-sm disabled:opacity-60">
-              {busy ? "Checking..." : "Check my run"}
-            </button>
-            <p className="text-xs text-pace-muted">
-              One reward per person. We check your run and do not keep the recording. We keep only a scrambled fingerprint of the run
-              and of your email, so nobody can claim twice.{" "}
-              <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
-                Privacy
-              </Link>
-            </p>
-          </form>
-        </li>
-      </ol>
+          />
+          <p className="mt-2 break-all text-xs text-pace-muted">{file ? file.name : "The GPX or TCX file of your recorded run"}</p>
+        </div>
+        <div>
+          <label htmlFor={`${card.id}-email`} className="block text-xs font-semibold">
+            Your email
+          </label>
+          <input
+            id={`${card.id}-email`}
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="mt-1 w-full max-w-sm rounded border border-pace-line bg-pace-white px-3 py-2 text-base"
+          />
+        </div>
+        <button type="submit" disabled={busy} className="pace-btn-primary px-6 py-3 text-sm disabled:opacity-60">
+          {busy ? "Checking..." : "Get my reward"}
+        </button>
+        <p className="text-xs text-pace-muted">
+          One reward per person. We check your run and do not keep the recording. We keep only a scrambled fingerprint of the run
+          and of your email, so nobody can claim twice.{" "}
+          <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
+            Privacy
+          </Link>
+        </p>
+      </form>
 
       <div ref={answer} role="status" aria-live="polite">
         {error ? <p className="mt-4 rounded-xl border-2 border-red-600 p-4 text-sm">{error}</p> : null}
@@ -219,11 +157,34 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
               ))
             )}
             <p className="mt-3 text-xs text-pace-muted">
-              Your recording: {kmAndMiles(result.check.runM)}
+              Closest route: {route.place}. Your recording: {kmAndMiles(result.check.runM)}
               {result.check.seconds ? ` in ${runClock(result.check.seconds)}` : ""}, {Math.floor(result.check.covered * 100)}% of the route.
             </p>
+            {line ? (
+              <>
+                <div className="mt-4 h-[320px]">
+                  <Step5PreviewMap routeLine={line} originalArt={route.points} showOriginalArt showEndpoints={false} pageScroll slim />
+                </div>
+                <p className="mt-2 text-xs text-pace-muted">Green dashes: the route. Red: your run.</p>
+              </>
+            ) : null}
           </div>
         ) : null}
+      </div>
+
+      <div className="mt-6 border-t border-pace-line pt-4 text-sm">
+        <p className="font-semibold">Runs that earn this</p>
+        <ul className="mt-2 space-y-1">
+          {card.routes.map((r) => (
+            <li key={r.routeId}>
+              <Link href={`/branded#${r.routeId}`} className="text-pace-blue underline underline-offset-2">
+                {r.title}
+              </Link>
+              , {r.place}: {kmAndMiles(r.routeM)}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-pace-muted">Any one of them, in either direction. We work out which one you ran.</p>
       </div>
     </section>
   );

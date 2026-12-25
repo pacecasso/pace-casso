@@ -192,11 +192,10 @@ export const xmlEscape = (s: string) =>
 
 const metres = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
 
-/** the track, with one waypoint per turn ("Turn left", "then 240 m to the next turn") */
-export function gpxWithCues(input: LatLng[], name: string): string {
-  const pts = clean(input);
-  const cues = turnCues(pts);
-  const wpts = cues
+/** one GPX waypoint per turn: "Turn left", "then 240 m to the next turn" */
+export function cueWaypoints(input: LatLng[]): string {
+  const cues = turnCues(clean(input));
+  return cues
     .map(
       (c, k) =>
         `<wpt lat="${c.lat}" lon="${c.lng}"><name>${xmlEscape(c.text)}</name><desc>${xmlEscape(
@@ -204,6 +203,12 @@ export function gpxWithCues(input: LatLng[], name: string): string {
         )}</desc><sym>${c.kind === "u-turn" ? "U-Turn" : c.kind.endsWith("left") ? "Left" : "Right"}</sym><type>${xmlEscape(c.text)}</type></wpt>`,
     )
     .join("");
+}
+
+/** the track, with its turns */
+export function gpxWithCues(input: LatLng[], name: string): string {
+  const pts = clean(input);
+  const wpts = cueWaypoints(pts);
   const trk = pts.map(([lat, lng]) => `<trkpt lat="${lat}" lon="${lng}"/>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1">${wpts}<trk><name>${xmlEscape(name)}</name><trkseg>${trk}</trkseg></trk></gpx>`;
 }

@@ -65,7 +65,7 @@ export default function HowPage() {
             <StepCard
               num="1"
               title="Load the route"
-              body="Download the GPX file and open it in your running app or watch. Every turn is marked."
+              body="Use the GPX file for Strava and most apps, or the Garmin file for a Garmin watch. Both have every turn marked, but it is your app that decides whether it tells you about them, so try a short route first."
             />
             <StepCard
               num="2"
@@ -81,7 +81,7 @@ export default function HowPage() {
               title="Send in your run"
               body={
                 <>
-                  Export the run from your app as a GPX or TCX file. For a brand&apos;s logo, send it in on{" "}
+                  Export the run from your app as a GPX or TCX file. For a brand&apos;s logo, upload it on{" "}
                   <Link href="/rewards" className="text-pace-blue underline underline-offset-2">Rewards</Link>; for anything else, on{" "}
                   <Link href="/profile" className="text-pace-blue underline underline-offset-2">your profile</Link>. We check that you
                   ran the streets.

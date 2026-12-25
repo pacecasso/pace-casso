@@ -1,6 +1,7 @@
 import { curatedApple2RouteLine } from "./curatedInterpretiveManhattanRoutes";
 import type { RouteLineString } from "./routeTypes";
 import { safeRouteCoords, safeRouteDistanceMeters } from "./routeExport";
+import { cueWaypoints } from "./turnCues";
 
 export type VerifiedRouteBankExport = {
   id: string;
@@ -54,6 +55,7 @@ export function verifiedRouteBankExportToGpx(entry: VerifiedRouteBankExport): st
   const distanceText = distanceKm == null ? "unknown distance" : `${distanceKm.toFixed(2)} km`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="PaceCasso verified route bank" xmlns="http://www.topografix.com/GPX/1/1">
+  ${cueWaypoints(coords)}
   <trk>
     <name>${xmlEscape(entry.title)}</name>
     <desc>${xmlEscape(`${entry.description} ${distanceText}. Verified runnable route bank export.`)}</desc>

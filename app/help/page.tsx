@@ -83,7 +83,7 @@ export default function HelpPage() {
             <p>
               The <strong className="text-pace-ink">GPX</strong> button saves a file to your Downloads folder. In
               Strava, import it on the website under My Routes, Create New Route. In Garmin Connect, use Training,
-              Courses, Import. Coros, Suunto, Polar and Apple Watch apps accept GPX as well. If nothing is saved, your
+              Courses, Import, and use the <strong className="text-pace-ink">Garmin file</strong> instead: it carries the turn alerts. If nothing is saved, your
               browser may be blocking a second download from the page: look for a prompt in the address bar and allow
               it.
             </p>

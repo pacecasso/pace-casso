@@ -6,7 +6,7 @@ import type { AddRunResult, OwnRoute, SavedRun } from "../lib/profiles";
 import { packRun, readRunFile } from "../lib/runFile";
 import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import { formatDistance } from "../lib/runnerProfile";
-import { gpxWithCues } from "../lib/turnCues";
+import { gpxWithCues, tcxCourse } from "../lib/turnCues";
 import PcrCard, { Avatar } from "./PcrCard";
 import ProfileForm, { type Details } from "./ProfileForm";
 
@@ -68,11 +68,12 @@ function PrivateLink({ link, forWhom }: { link: string; forWhom: string }) {
   );
 }
 
-function downloadGpx(r: OwnRoute) {
-  const url = URL.createObjectURL(new Blob([gpxWithCues(r.points, r.title)], { type: "application/gpx+xml" }));
+function downloadRoute(r: OwnRoute, kind: "gpx" | "tcx") {
+  const text = kind === "gpx" ? gpxWithCues(r.points, r.title) : tcxCourse(r.points, r.title, 360);
+  const url = URL.createObjectURL(new Blob([text], { type: kind === "gpx" ? "application/gpx+xml" : "application/vnd.garmin.tcx+xml" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `pacecasso-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "route"}-${r.km}km.gpx`;
+  a.download = `pacecasso-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "route"}-${r.km}km.${kind}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
@@ -477,9 +478,12 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                   <strong className="block break-words">{r.title}</strong>
                   <span className="text-pace-muted">{formatDistance(r.km, "km")}</span>
                 </span>
-                <span className="flex items-center gap-4">
-                  <button type="button" className={ghost} onClick={() => downloadGpx(r)}>
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button type="button" className={ghost} onClick={() => downloadRoute(r, "gpx")}>
                     Download GPX
+                  </button>
+                  <button type="button" className={ghost} onClick={() => downloadRoute(r, "tcx")}>
+                    Garmin file
                   </button>
                   <button
                     type="button"

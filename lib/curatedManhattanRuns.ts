@@ -8,7 +8,7 @@
  * regenerate there rather than editing coordinates by hand.
  */
 
-import { xmlEscape } from "./turnCues";
+import { cueWaypoints, xmlEscape } from "./turnCues";
 
 export type CuratedRun = {
   id: string;
@@ -94,6 +94,7 @@ export function curatedRunToGpx(run: CuratedRun): string {
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1">
+  ${cueWaypoints(run.coords)}
   <trk>
     <name>${xmlEscape(run.title)} — PaceCasso curated run</name>
     <desc>${xmlEscape(run.area)} · verified walkable</desc>

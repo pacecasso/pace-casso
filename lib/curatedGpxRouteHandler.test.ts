@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { CURATED_MANHATTAN_RUNS } from "../lib/curatedManhattanRuns";
 import { DRAW_GALLERY_RUNS } from "../lib/drawGallery";
+import { ALL_RUNS } from "../lib/allRuns";
 import { GET } from "../app/api/curated-gpx/[id]/route";
 
 async function readGpx(id: string): Promise<{ status: number; body: string; disposition: string | null }> {
@@ -49,6 +50,14 @@ for (const run of [...CURATED_MANHATTAN_RUNS, ...DRAW_GALLERY_RUNS]) {
   assert.equal((res.body.match(/<trkpt /g) ?? []).length, run.coords.length, `${run.id} exports every point`);
   assert(existsSync(`public/curated/${run.id}.png`), `${run.id} has a gallery picture`);
 }
+// Dec 25: every download tells the turns: waypoints in the GPX, course points in the Garmin file
+for (const run of ALL_RUNS) {
+  const turns = ((await readGpx(run.id)).body.match(/<wpt /g) ?? []).length;
+  assert(turns >= 8, `${run.id} has ${turns} turns`);
+  const tcx = await (await GET(new Request(`http://local.test/x?for=garmin`), { params: Promise.resolve({ id: run.id }) })).text();
+  assert.equal((tcx.match(/<CoursePoint>/g) ?? []).length, turns, `${run.id}: the Garmin file has the same turns`);
+}
+assert.equal((await GET(new Request("http://local.test/x?for=garmin"), { params: Promise.resolve({ id: "nope" }) })).status, 404);
 const short = DRAW_GALLERY_RUNS.find((r) => r.id === "draw-gas");
 assert(short && short.distanceKm < 5, "the short GAS route stays short");
 

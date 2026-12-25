@@ -136,7 +136,7 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                 showEndpoints={run.fromDraw}
               />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-pace-line px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-pace-line px-4 py-3">
               <p className="text-xs text-pace-muted">
                 {!reward ? (
                   "Ran it? Send in your run and it goes on your profile."
@@ -146,7 +146,7 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                   <>Run it and earn: {reward.text}.</>
                 )}{" "}
                 <Link href={reward && reward.status !== "example" ? "/rewards" : "/profile"} className="text-pace-blue underline underline-offset-2">
-                  {reward && reward.status !== "example" ? "Claim it" : "Add a run"}
+                  {reward && reward.status !== "example" ? "Ran it? Upload your run" : "Add a run"}
                 </Link>
               </p>
               <div className="flex gap-2">
@@ -157,6 +157,13 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                 >
                   Close
                 </button>
+                <a
+                  href={`/api/curated-gpx/${run.id}?for=garmin`}
+                  download
+                  className="pace-btn-ghost pace-btn-ghost--sm"
+                >
+                  Garmin file
+                </a>
                 <a
                   href={`/api/curated-gpx/${run.id}`}
                   download
