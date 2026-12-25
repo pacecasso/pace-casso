@@ -6,7 +6,15 @@
     <meta name="pace-plausible-domain" content="" />
     <title>PaceCasso</title>
     <link rel="icon" href="/pacelogo.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/pacelogo.png" />
+    <link rel="apple-touch-icon" href="/app-icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-title" content="PaceCasso" />
+    <script src="/install.js"></script>
+    <style>
+      .nav__links button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: #1d6fd8; background: none; border: 0; padding: 0; cursor: pointer; }
+      .nav__links button[hidden] { display: none; }
+    </style>
     <link rel="prefetch" href="/create" as="document" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1125,6 +1133,7 @@
         <a href="/how">How It Works</a>
         <a href="/community">Community</a>
         <a href="/help">Help</a>
+        <button type="button" data-pace-install hidden>Install app</button>
       </div>
       <div class="nav__end">
         <button

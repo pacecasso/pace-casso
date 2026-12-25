@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import {
   Anton,
@@ -8,6 +8,7 @@ import {
 } from "next/font/google";
 import PlausibleAnalytics from "../components/PlausibleAnalytics";
 import { getSiteUrl } from "../lib/siteUrl";
+import Script from "next/script";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 
@@ -45,6 +46,7 @@ export const metadata: Metadata = {
     template: "%s · PaceCasso",
   },
   description: siteDescription,
+  appleWebApp: { title: "PaceCasso", statusBarStyle: "default" },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -63,6 +65,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
@@ -70,6 +74,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${anton.variable} ${bebas.variable} ${marker.variable} ${dmSans.variable}`}
     >
       <body className="min-h-screen bg-pace-warm text-pace-ink antialiased">
+        <Script src="/install.js" strategy="beforeInteractive" />
         <PlausibleAnalytics />
         {children}
       </body>

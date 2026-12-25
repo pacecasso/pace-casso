@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BrandLogo from "./BrandLogo";
+import InstallAppButton from "./InstallAppButton";
 
 const CTA_CLASS =
   "pace-btn-primary order-2 shrink-0 rounded px-4 py-2 text-sm font-bold uppercase tracking-wide sm:px-6 sm:text-base lg:order-3";
@@ -28,6 +29,8 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
         >
           <BrandLogo />
         </Link>
+        {/* on a phone a seventh link would wrap the menu to a third row, so it sits beside the logo there */}
+        <InstallAppButton className="order-1 ml-auto font-bebas text-[0.92rem] tracking-[0.08em] text-pace-blue sm:hidden" />
         <nav
           className="order-3 flex w-full flex-wrap items-center justify-center gap-x-[clamp(0.6rem,2.2vw,2rem)] gap-y-2 border-t border-pace-line pt-3 lg:order-1 lg:flex-1 lg:w-auto lg:border-t-0 lg:pt-0"
           aria-label="Main"
@@ -72,6 +75,7 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
           >
             Help
           </Link>
+          <InstallAppButton className="max-sm:hidden! pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-blue transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]" />
         </nav>
         {cta ? (
           // a plain link: the full page load also clears a half-made upload on the same page
