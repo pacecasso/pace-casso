@@ -462,7 +462,6 @@ async function fetchStudioRoute(
 }
 
 // ---- async job lane (server-side search; survives closed tabs) -----------
-const NOTIFY_EMAIL_KEY = "pacecasso.notifyEmail";
 const ACTIVE_JOB_KEY = "pacecasso.activeRouteJob.v1";
 
 type RouteJobStatusPayload = {
@@ -984,14 +983,6 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
   }, [routeFromPick]);
 
   // ---- async job lane state ----------------------------------------------
-  const [notifyEmail, setNotifyEmail] = useState("");
-  useEffect(() => {
-    try {
-      setNotifyEmail(window.localStorage.getItem(NOTIFY_EMAIL_KEY) ?? "");
-    } catch {
-      /* storage unavailable */
-    }
-  }, []);
   const jobPollRef = useRef<number | null>(null);
   const stopJobWatch = useCallback(() => {
     if (jobPollRef.current !== null) {
@@ -1235,12 +1226,6 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
       noteStage("Couldn't fit that drawing directly — trying other approaches…");
     }
     {
-      const email = notifyEmail.trim();
-      try {
-        window.localStorage.setItem(NOTIFY_EMAIL_KEY, email);
-      } catch {
-        /* storage unavailable */
-      }
       setPicks([]);
       setShowOfframp(false);
       setOfframpRun(null);
@@ -1255,19 +1240,18 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
         subject: interpretedSubject ?? undefined,
         imageBase64: imageBase64 ?? undefined,
         sourceName: imageSourceName ?? undefined,
-        email: email || undefined,
       });
       if (created && created !== "unavailable") {
         try {
           window.localStorage.setItem(
             ACTIVE_JOB_KEY,
-            JSON.stringify({ jobId: created.jobId, email: email || null, at: Date.now() }),
+            JSON.stringify({ jobId: created.jobId, email: null, at: Date.now() }),
           );
         } catch {
           /* storage unavailable */
         }
-        setAutoHint(searchRunningLine(email || null));
-        watchRouteJob(created.jobId, email || null);
+        setAutoHint(searchRunningLine(null));
+        watchRouteJob(created.jobId, null);
         return;
       }
       // Store not configured (503) or submit failed — run the proven live
@@ -1547,7 +1531,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
       }
       setAutoBusy(false);
     }
-  }, [contour, cityPreset, imageBase64, imageSourceName, interpretedSubject, routeFromPick, armHintClear, noteStage, recordSearchEnd, applyResult, applyArtistLoopResult, applyStudioResult, applyPaintResult, applyGeoResult, notifyEmail, watchRouteJob]);
+  }, [contour, cityPreset, imageBase64, imageSourceName, interpretedSubject, routeFromPick, armHintClear, noteStage, recordSearchEnd, applyResult, applyArtistLoopResult, applyStudioResult, applyPaintResult, applyGeoResult, watchRouteJob]);
 
   const applyPick = useCallback((pick: Top5Pick, idx: number) => {
     setCenter([...pick.placement.center] as [number, number]);
@@ -1717,17 +1701,10 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
           </div>
 
           <div className="mt-4 flex flex-col gap-2">
-            <label className="font-dm flex flex-col gap-1 text-[10px] text-pace-muted">
-              <span>Email me when it&apos;s found (optional — you can close the page)</span>
-              <input
-                type="email"
-                value={notifyEmail}
-                onChange={(e) => setNotifyEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                className="w-full border border-pace-line bg-pace-white px-2 py-1.5 text-xs text-pace-ink placeholder:text-pace-muted/50"
-              />
-            </label>
+            {/* the site cannot send email yet (Ralph, Dec 25) */}
+            <p className="font-dm text-[10px] text-pace-muted">
+              Email me when it&apos;s found: coming soon.
+            </p>
             <p className="mt-1 text-[10px] leading-snug text-pace-muted">
               Prefer to place it yourself? Drag the yellow dot, then tap below —
               we&apos;ll fit your art to the streets exactly where you put it.

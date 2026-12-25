@@ -345,7 +345,6 @@ export default function DrawFlow() {
   const [profile] = useRunnerProfile();
   const [file, setFile] = useState<File | null>(null);
   const editorRef = useRef<LineArtEditorHandle>(null);
-  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
@@ -492,7 +491,6 @@ export default function DrawFlow() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           imageBase64,
-          email: email.trim() || undefined,
           // the touched-up line drawing is plotted line for line; the picture itself (sketch failed) as before
           mode: sketch?.state === "ready" ? "lineart" : undefined,
           // the name read off the picture: the short version is lettered with it or its initials
@@ -556,7 +554,7 @@ export default function DrawFlow() {
             <p className="mt-2 text-sm leading-relaxed text-pace-muted">
               We try hundreds of places, sizes and angles across Manhattan, Brooklyn and Queens and keep the
               ones that still look like your picture. This usually takes a minute or two ({mins} min so far). You can close this page and
-              come back to this link later; if you gave us your email, we will send you the link too.
+              come back to this link later.
             </p>
             <WaitBar
               since={status.createdAt}
@@ -947,16 +945,11 @@ export default function DrawFlow() {
           ) : null}
         </fieldset>
         <div className="flex max-w-md flex-col gap-4">
-          <label className="text-sm font-semibold">
-            Email me when it is ready (optional)
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-2 block w-full rounded border border-pace-line px-3 py-2 text-sm font-normal"
-            />
-          </label>
+          {/* the site cannot send email yet (Ralph, Dec 25: "turn to coming soon"); the server side still takes an address */}
+          <p className="text-sm text-pace-muted">
+            <strong className="text-pace-ink">Email me when it is ready:</strong> coming soon. For now, keep this page open or
+            come back to its link.
+          </p>
           <button
             type="button"
             disabled={!file || !editorFile || busy || (goal === "distance" && !askOk)}
