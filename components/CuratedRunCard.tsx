@@ -50,7 +50,7 @@ export default function CuratedRunCard({ run }: { run: CuratedRun }) {
         <div className="relative aspect-square w-full overflow-hidden bg-white">
           <Image
             src={`/curated/${run.id}.png`}
-            alt={`${run.title} — the actual route drawn on the Manhattan street map`}
+            alt={`${run.title} — the actual route drawn on the New York street map`}
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className="object-cover transition group-hover:scale-[1.03]"
@@ -89,7 +89,7 @@ export default function CuratedRunCard({ run }: { run: CuratedRun }) {
                   {run.title}
                 </h3>
                 <p className="mt-0.5 truncate font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-                  {run.area} · {run.distanceKm} km · verified walkable
+                  {run.area} · {run.distanceKm} km{run.fromDraw ? "" : " · verified walkable"}
                 </p>
               </div>
               <button
@@ -106,6 +106,8 @@ export default function CuratedRunCard({ run }: { run: CuratedRun }) {
                 routeLine={run.coords}
                 originalArt={[]}
                 showOriginalArt={false}
+                slim={run.fromDraw}
+                showEndpoints={run.fromDraw}
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-pace-line px-4 py-3">

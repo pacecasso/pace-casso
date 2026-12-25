@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { CURATED_MANHATTAN_RUNS } from "../lib/curatedManhattanRuns";
+import { DRAW_GALLERY_RUNS } from "../lib/drawGallery";
 import { GET } from "../app/api/curated-gpx/[id]/route";
 
 async function readGpx(id: string): Promise<{ status: number; body: string; disposition: string | null }> {
@@ -37,6 +40,17 @@ assert.equal(current.status, 200, "current gallery run ids should export");
 assert(current.body.includes("PaceCasso curated run"));
 const retired = await readGpx("les-heart");
 assert.equal(retired.status, 404, "retired gallery run ids are gone");
+
+// Dec 25: four of the five gallery downloads had a bare "&" in them, which running apps refuse as a broken file
+for (const run of [...CURATED_MANHATTAN_RUNS, ...DRAW_GALLERY_RUNS]) {
+  const res = await readGpx(run.id);
+  assert.equal(res.status, 200, `${run.id} downloads`);
+  assert(!/&(?!(amp|lt|gt|quot|apos);)/.test(res.body), `${run.id} has a bare & in its GPX`);
+  assert.equal((res.body.match(/<trkpt /g) ?? []).length, run.coords.length, `${run.id} exports every point`);
+  assert(existsSync(`public/curated/${run.id}.png`), `${run.id} has a gallery picture`);
+}
+const short = DRAW_GALLERY_RUNS.find((r) => r.id === "draw-gas");
+assert(short && short.distanceKm < 5, "the short GAS route stays short");
 
 const ambiguous = await readGpx("martini");
 assert.equal(ambiguous.status, 404, "ambiguous martini id should not hide the DC-only route");

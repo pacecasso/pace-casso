@@ -8,6 +8,8 @@
  * regenerate there rather than editing coordinates by hand.
  */
 
+import { xmlEscape } from "./turnCues";
+
 export type CuratedRun = {
   id: string;
   title: string;
@@ -19,6 +21,8 @@ export type CuratedRun = {
   distanceKm: number;
   /** [lat, lng] polyline along real walkable streets. */
   coords: [number, number][];
+  /** made on /draw (lib/drawGallery.ts): on mapped streets, not checked leg by leg like the others */
+  fromDraw?: boolean;
 };
 
 export const CURATED_MANHATTAN_RUNS: CuratedRun[] = [
@@ -89,8 +93,8 @@ export function curatedRunToGpx(run: CuratedRun): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1">
   <trk>
-    <name>${run.title} — PaceCasso curated run</name>
-    <desc>${run.area} · ${run.distanceKm} km · verified walkable</desc>
+    <name>${xmlEscape(run.title)} — PaceCasso curated run</name>
+    <desc>${xmlEscape(run.area)} · verified walkable</desc>
     <trkseg>
 ${pts}
     </trkseg>

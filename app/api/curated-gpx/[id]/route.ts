@@ -7,6 +7,8 @@ import {
   curatedRunToGpx,
   getCuratedRun,
 } from "../../../../lib/curatedManhattanRuns";
+import { getDrawGalleryRun } from "../../../../lib/drawGallery";
+import { gpxWithCues } from "../../../../lib/turnCues";
 
 /** Download a curated Manhattan run as a GPX file. */
 export async function GET(
@@ -14,6 +16,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const drawn = getDrawGalleryRun(id);
+  if (drawn) {
+    return new NextResponse(gpxWithCues(drawn.coords, `PaceCasso ${drawn.title}`), {
+      headers: {
+        "Content-Type": "application/gpx+xml",
+        "Content-Disposition": `attachment; filename="pacecasso-${drawn.id.replace("draw-", "")}.gpx"`,
+        "Cache-Control": "public, max-age=86400",
+      },
+    });
+  }
   const run = getCuratedRun(id);
   if (!run) {
     const verified = getVerifiedRouteBankExport(id);

@@ -187,7 +187,7 @@ export function turnCues(input: LatLng[]): TurnCue[] {
   });
 }
 
-const esc = (s: string) =>
+export const xmlEscape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
 const metres = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
@@ -199,13 +199,13 @@ export function gpxWithCues(input: LatLng[], name: string): string {
   const wpts = cues
     .map(
       (c, k) =>
-        `<wpt lat="${c.lat}" lon="${c.lng}"><name>${esc(c.text)}</name><desc>${esc(
+        `<wpt lat="${c.lat}" lon="${c.lng}"><name>${xmlEscape(c.text)}</name><desc>${xmlEscape(
           `${metres(c.atM)} from the start, then ${metres(c.nextM)} to ${k + 1 < cues.length ? "the next turn" : "the finish"}`,
-        )}</desc><sym>${c.kind === "u-turn" ? "U-Turn" : c.kind.endsWith("left") ? "Left" : "Right"}</sym><type>${esc(c.text)}</type></wpt>`,
+        )}</desc><sym>${c.kind === "u-turn" ? "U-Turn" : c.kind.endsWith("left") ? "Left" : "Right"}</sym><type>${xmlEscape(c.text)}</type></wpt>`,
     )
     .join("");
   const trk = pts.map(([lat, lng]) => `<trkpt lat="${lat}" lon="${lng}"/>`).join("");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1">${wpts}<trk><name>${esc(name)}</name><trkseg>${trk}</trkseg></trk></gpx>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1">${wpts}<trk><name>${xmlEscape(name)}</name><trkseg>${trk}</trkseg></trk></gpx>`;
 }
 
 /** Garmin's course point types; it has none for a U-turn */
@@ -244,12 +244,12 @@ export function tcxCourse(input: LatLng[], name: string, paceSecPerKm: number): 
   const cps = turnCues(pts)
     .map(
       (c) =>
-        `<CoursePoint><Name>${TCX_NAME[c.kind]}</Name><Time>${time(d[c.index])}</Time>${pos(pts[c.index])}<PointType>${TCX_TYPE[c.kind]}</PointType><Notes>${esc(c.text)}</Notes></CoursePoint>`,
+        `<CoursePoint><Name>${TCX_NAME[c.kind]}</Name><Time>${time(d[c.index])}</Time>${pos(pts[c.index])}<PointType>${TCX_TYPE[c.kind]}</PointType><Notes>${xmlEscape(c.text)}</Notes></CoursePoint>`,
     )
     .join("");
   const first = pts[0] ?? [0, 0];
   const last = pts[pts.length - 1] ?? first;
   // a course name is at most 15 characters
-  const short = esc(name.slice(0, 15));
+  const short = xmlEscape(name.slice(0, 15));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd"><Courses><Course><Name>${short}</Name><Lap><TotalTimeSeconds>${Math.round((total / 1000) * pace)}</TotalTimeSeconds><DistanceMeters>${total.toFixed(1)}</DistanceMeters><BeginPosition>${pos(first).replace(/<\/?Position>/g, "")}</BeginPosition><EndPosition>${pos(last).replace(/<\/?Position>/g, "")}</EndPosition><Intensity>Active</Intensity></Lap><Track>${track}</Track>${cps}</Course></Courses></TrainingCenterDatabase>`;
 }
