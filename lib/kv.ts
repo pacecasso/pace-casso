@@ -13,6 +13,12 @@ export type Kv = {
   /** reads and removes in one go, so a value can be used once */
   take(key: string): Promise<string | null>;
   del(key: string): Promise<void>;
+  /**
+   * Takes all the keys for `who`, unless someone else already holds `need` or
+   * more of them: then nothing is taken and that holder is returned. One step,
+   * so two requests at the same moment cannot both win.
+   */
+  takeMarks(keys: string[], who: string, need: number): Promise<string | null>;
   /** counts up, starting again an hour after the first */
   hit(key: string): Promise<number>;
   /** a small table under one key */
@@ -20,6 +26,21 @@ export type Kv = {
   hall(key: string): Promise<Record<string, string>>;
   hdel(key: string, field: string): Promise<void>;
 };
+
+const TAKE_MARKS = `
+local held = redis.call('MGET', unpack(KEYS))
+local count = {}
+for i = 1, #KEYS do
+  local h = held[i]
+  if h and h ~= ARGV[1] then
+    count[h] = (count[h] or 0) + 1
+    if count[h] >= tonumber(ARGV[2]) then return h end
+  end
+end
+for i = 1, #KEYS do
+  if not held[i] then redis.call('SET', KEYS[i], ARGV[1]) end
+end
+return false`;
 
 const redisKv: Kv = {
   get: (key) => redis<string | null>(["GET", key]),
@@ -31,6 +52,7 @@ const redisKv: Kv = {
   del: async (key) => {
     await redis(["DEL", key]);
   },
+  takeMarks: async (keys, who, need) => (keys.length ? redis<string | null>(["EVAL", TAKE_MARKS, keys.length, ...keys, who, need]) : null),
   hit: async (key) => {
     const n = await redis<number>(["INCR", key]);
     if (n === 1) await redis(["EXPIRE", key, 3600]);
@@ -72,6 +94,17 @@ export function memoryKv(): Kv {
     del: async (k) => {
       kept.delete(k);
       tables.delete(k);
+    },
+    takeMarks: async (keys, who, need) => {
+      const count = new Map<string, number>();
+      for (const k of keys) {
+        const h = get(k);
+        if (h === null || h === who) continue;
+        count.set(h, (count.get(h) ?? 0) + 1);
+        if (count.get(h)! >= need) return h;
+      }
+      for (const k of keys) if (get(k) === null) set(k, who);
+      return null;
     },
     hit: async (k) => {
       const n = Number(get(k) ?? 0) + 1;

@@ -12,7 +12,7 @@ import type { LatLng } from "./turnCues";
 
 const [A, B] = REWARD_CAMPAIGNS[0].routes;
 
-/** someone running the line at 2.8 m/s, their GPS wandering a few metres */
+/** someone running the line at 2.8 m/s, their GPS wandering a few metres, differently on every run */
 function run(line: LatLng[], t0: number): RunPoint[] {
   const out: RunPoint[] = [];
   let t = t0;
@@ -22,7 +22,7 @@ function run(line: LatLng[], t0: number): RunPoint[] {
     const d = Math.hypot((b[0] - a[0]) * 110540, (b[1] - a[1]) * 84400);
     const n = Math.max(1, Math.round(d / 9));
     for (let s = 0; s < n; s++, k++) {
-      out.push({ lat: a[0] + ((b[0] - a[0]) * s) / n + (Math.sin(k / 7) * 5) / 110540, lng: a[1] + ((b[1] - a[1]) * s) / n + (Math.cos(k / 9) * 5) / 84400, t });
+      out.push({ lat: a[0] + ((b[0] - a[0]) * s) / n + (Math.sin(k / 7 + t0 / 1.7e6) * 5) / 110540, lng: a[1] + ((b[1] - a[1]) * s) / n + (Math.cos(k / 9 + t0 / 2.3e6) * 5) / 84400, t });
       t += (d / n / 2.8) * 1000;
     }
   }

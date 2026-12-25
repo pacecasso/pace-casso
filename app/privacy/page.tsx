@@ -19,7 +19,7 @@ export default function PrivacyPage() {
             <strong className="text-pace-ink">Sketching on the map.</strong> Your sketch is saved in your browser. To place it on streets, its shape is sent to our server and to Mapbox, which does the street directions. If you use a photo there, or ask for placement ideas, the picture may also be sent to an AI service to look at it.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Rewards.</strong> The run you send in is checked on our server and then forgotten. We keep a scrambled fingerprint of the run (made from its start and finish) and of your email address, so that nobody can claim twice. We do not keep the address itself or where you ran.
+            <strong className="text-pace-ink">Rewards.</strong> The run you send in is checked on our server and then forgotten. We keep scrambled fingerprints of the run (made from its start and finish, and from some of its points on the brand&apos;s route) and of your email address, so that nobody can claim twice. We do not keep the address itself or the recording.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             <strong className="text-pace-ink">Profiles.</strong> We keep what you type in: your name and, if you add them, your picture, email address and home city. For each run you add we keep which route it was, the date, distance and time, and any reward code. We also keep the routes you save from your own drawings. We do not keep the recording. One cookie keeps you signed in. Your face, fingerprint and PIN never leave your device; we only get a key that proves it is you.

@@ -130,7 +130,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         {error ? <p className="mt-4 rounded-xl border-2 border-red-600 p-4 text-sm">{error}</p> : null}
         {result ? (
           <div className={`mt-4 rounded-xl border-2 p-4 ${won ? "border-green-600" : "border-red-600"}`}>
-            <h3 className="font-pace-heading text-xl uppercase tracking-wide">{won ? "You ran it" : "Not this time"}</h3>
+            <h3 className="font-pace-heading text-xl uppercase tracking-wide">{won ? "You ran it" : result.status === "have-one" ? "You have this one" : "Not this time"}</h3>
             {result.status === "code" ? (
               <>
                 <p className="mt-2 text-sm">
@@ -147,6 +147,15 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
               </>
             ) : result.status === "run-used" ? (
               <p className="mt-2 text-sm">Someone has already used this run. Send in one you ran yourself.</p>
+            ) : result.status === "have-one" ? (
+              <p className="mt-2 text-sm">
+                You ran it, but this email already has its reward: one per person. To see the code again, send in the run that earned it
+                or look on{" "}
+                <Link href="/profile" className="text-pace-blue underline underline-offset-2">
+                  your profile
+                </Link>
+                .
+              </p>
             ) : result.status === "too-old" ? (
               <p className="mt-2 text-sm">This run is from before the reward started. Run it again to earn it.</p>
             ) : (
