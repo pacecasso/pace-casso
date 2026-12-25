@@ -15,6 +15,7 @@ import {
   AREA_TEMPLATE_SNAP_MAX_TRIES,
   bestPlacementBySnapMatch,
 } from "../lib/autoFindPlacement";
+import { formatDistance } from "../lib/runnerProfile";
 import type { CityPreset } from "../lib/cityPresets";
 import type { ContourPoint } from "../lib/placementFromContour";
 import { READY_TO_RUN_ROUTE_LIBRARY } from "../lib/readyToRunRouteLibrary";
@@ -203,7 +204,7 @@ export default function StepSourceChoice({
                     {run.title}
                   </span>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-pace-yellow">
-                    {run.distanceKm.toFixed(1)} km
+                    {formatDistance(run.distanceKm, "km")}
                   </span>
                   <span className="mt-auto inline-flex items-center gap-1 text-[10px] font-semibold text-pace-blue">
                     <MapPinned className="h-3 w-3" aria-hidden />

@@ -2,12 +2,8 @@ import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import CuratedRunCard from "../../components/CuratedRunCard";
 import GalleryTabs from "../../components/GalleryTabs";
-import { CURATED_MANHATTAN_RUNS } from "../../lib/curatedManhattanRuns";
+import { CLASSIC_RUNS } from "../../lib/allRuns";
 import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
-import {
-  REVERIFIED_CATALOG_IDS,
-  VERIFIED_ROUTE_BANK_GALLERY_RUNS,
-} from "../../lib/verifiedRouteBankGallery";
 
 export default function GalleryPage() {
   return (
@@ -20,7 +16,7 @@ export default function GalleryPage() {
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
             Real running routes on New York streets. Tap one to see it on the
-            map and download the GPX.
+            map and download the GPX. Ran one? Add it to your profile.
           </p>
           <GalleryTabs here="gallery" />
 
@@ -46,12 +42,7 @@ export default function GalleryPage() {
           </p>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              ...CURATED_MANHATTAN_RUNS.filter((run) =>
-                (REVERIFIED_CATALOG_IDS as readonly string[]).includes(run.id),
-              ),
-              ...VERIFIED_ROUTE_BANK_GALLERY_RUNS,
-            ].map((run) => (
+            {CLASSIC_RUNS.map((run) => (
               <CuratedRunCard key={run.id} run={run} />
             ))}
           </div>

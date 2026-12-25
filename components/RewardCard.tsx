@@ -167,7 +167,11 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
                 {file ? "Choose another file" : "Choose your run"}
               </label>
               {/* no accept list: phones grey out .gpx files they do not know */}
-              <input id={`${card.id}-file`} type="file" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input id={`${card.id}-file`} type="file" className="sr-only" onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  // so picking the same file again after a new export counts
+                  e.target.value = "";
+                }} />
               {file ? <span className="ml-3 break-all text-xs text-pace-muted">{file.name}</span> : null}
             </div>
             <button type="submit" disabled={busy} className="pace-btn-primary px-6 py-3 text-sm disabled:opacity-60">
@@ -175,7 +179,10 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
             </button>
             <p className="text-xs text-pace-muted">
               One reward per person. We check your run and do not keep the recording. We keep only a scrambled fingerprint of the run
-              and of your email, so nobody can claim twice.
+              and of your email, so nobody can claim twice.{" "}
+              <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
+                Privacy
+              </Link>
             </p>
           </form>
         </li>

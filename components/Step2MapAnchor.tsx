@@ -1693,7 +1693,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
                 </span>
                 {approxDistanceKm > 0 && (
                   <span className="text-[11px] font-semibold text-emerald-600">
-                    ≈ {approxDistanceKm.toFixed(2)} km
+                    ≈ {formatDistance(approxDistanceKm, runnerProfile.unit)}
                   </span>
                 )}
               </div>

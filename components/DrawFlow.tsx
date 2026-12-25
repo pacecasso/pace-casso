@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
-import { formatDistance, formatDuration, KM_PER_MI, useRunnerProfile, type DistanceUnit } from "../lib/runnerProfile";
+import { formatDistance, formatDuration, KM_PER_MI, useRunnerProfile, withMiles, type DistanceUnit } from "../lib/runnerProfile";
 import { drawShareImage } from "../lib/shareImage";
 import { gpxWithCues, tcxCourse } from "../lib/turnCues";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
@@ -32,7 +33,7 @@ type Route = {
 /** card titles for jobs from before Nov 9, which carry these labels and no score */
 const LABEL_TEXT: Record<NonNullable<Route["label"]>, string> = {
   pick: "Our pick",
-  short: "Under 25 km",
+  short: "Under 25 km (15.5 mi)",
   alt: "Another take",
   mark: "Picture only",
   initials: "Picture and initials",
@@ -48,6 +49,8 @@ const NO_ART: [number, number][] = [];
 const COUNT_TEXT = ["One version", "Two versions", "Three versions", "Four versions", "Five versions"];
 type Status = {
   status: "queued" | "running" | "done" | "failed";
+  /** the drawing computer is switched off */
+  away?: boolean;
   createdAt: number;
   /** what the worker read the picture as, e.g. "a cat seen in profile" */
   subject?: string | null;
@@ -182,6 +185,8 @@ type Sketch = {
   /** while working: when the picture was sent, and whether the helper is still busy with someone else's */
   since?: number;
   inLine?: boolean;
+  /** the drawing computer is switched off */
+  away?: boolean;
   /** the name the worker read off the picture; it goes back with the touched-up drawing */
   words?: string | null;
   /** wording read off the picture that the drawing leaves out */
@@ -227,7 +232,7 @@ function resultsIntro(routes: Route[], goal: Goal | null = null, asked = ""): st
       parts.push(
         starIsBest
           ? "They are your drawing at different sizes: ★ is the one that looks most like your picture, and you can sort them by best match or by distance."
-          : `They are your drawing at different sizes: ★ is our pick, the best match you can run in one go (under ${RUNNABLE_KM} km). "Best match" looks a little more like your picture but is a much longer run. You can sort them by best match or by distance.`,
+          : `They are your drawing at different sizes: ★ is our pick, the best match you can run in one go (under ${formatDistance(RUNNABLE_KM, "km")}). "Best match" looks a little more like your picture but is a much longer run. You can sort them by best match or by distance.`,
       );
     }
     if (routes.some((r) => r.label === "mark")) {
@@ -248,7 +253,7 @@ function resultsIntro(routes: Route[], goal: Goal | null = null, asked = ""): st
     if (routes.every((r) => r.km > RUNNABLE_KM)) {
       // Nov 24 blind review: a 54 km star and nothing said about why there was no short one
       parts.push(
-        `We could not make a version under ${RUNNABLE_KM} km that still reads: this drawing needs the longer distance. A drawing with fewer lines or a shorter name makes a shorter run.`,
+        `We could not make a version under ${formatDistance(RUNNABLE_KM, "km")} that still reads: this drawing needs the longer distance. A drawing with fewer lines or a shorter name makes a shorter run.`,
       );
     }
     return parts.join(" ");
@@ -400,7 +405,7 @@ export default function DrawFlow() {
         if (stop) return;
         const r = await fetch(`/api/draw-job?id=${body.jobId}`, { cache: "no-store" }).catch(() => null);
         const s = r?.ok
-          ? ((await r.json()) as { status: Status["status"]; lineArt?: string | null; lineArts?: string[]; words?: string | null; left?: string | null })
+          ? ((await r.json()) as { status: Status["status"]; away?: boolean; lineArt?: string | null; lineArts?: string[]; words?: string | null; left?: string | null })
           : null;
         if (stop) return;
         if (s?.status === "done" && s.lineArt) {
@@ -422,7 +427,8 @@ export default function DrawFlow() {
         if (s?.status === "failed" || Date.now() - started > 5 * 60_000) return fail();
         // the helper takes a few seconds to pick a job up; only a longer wait means it is busy with another
         const inLine = s?.status === "queued" && Date.now() - started > 25_000;
-        setSketch((was) => (was?.state === "working" && !!was.inLine !== inLine ? { ...was, inLine } : was));
+        const away = Boolean(s?.away);
+        setSketch((was) => (was?.state === "working" && (!!was.inLine !== inLine || !!was.away !== away) ? { ...was, inLine, away } : was));
         timer = setTimeout(tick, 3000);
       };
       void tick();
@@ -549,8 +555,17 @@ export default function DrawFlow() {
         {status && (status.status === "queued" || status.status === "running") ? (
           <div className="mt-5 rounded-xl border border-pace-line bg-pace-white p-5">
             <p className="font-bebas text-lg tracking-[0.08em]">
-              {status.status === "queued" ? "In line - waiting for the next free slot" : "Fitting your drawing onto the streets"}
+              {status.away
+                ? "Our drawing computer is switched off right now"
+                : status.status === "queued"
+                  ? "In line - waiting for the next free slot"
+                  : "Fitting your drawing onto the streets"}
             </p>
+            {status.away ? (
+              <p className="mt-2 text-sm font-semibold leading-relaxed">
+                Your drawing is safe in line and starts as soon as the computer is back. Bookmark this page and look again later.
+              </p>
+            ) : null}
             <p className="mt-2 text-sm leading-relaxed text-pace-muted">
               We try hundreds of places, sizes and angles across Manhattan, Brooklyn and Queens and keep the
               ones that still look like your picture. This usually takes a minute or two ({mins} min so far). You can close this page and
@@ -579,7 +594,7 @@ export default function DrawFlow() {
           <>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
               {resultsIntro(routes, status.goal ?? null, status.targetKm ? formatDistance(status.targetKm, profile.unit) : "")}
-              {status.note ? ` ${status.note}` : ""} Load the GPX into Strava, Garmin or your watch.
+              {status.note ? ` ${withMiles(status.note)}` : ""} Load the GPX into Strava, Garmin or your watch.
             </p>
             {routes.length > 1 ? (
               <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Sort the versions">
@@ -687,6 +702,9 @@ export default function DrawFlow() {
                         >
                           See where it starts →
                         </a>
+                        <Link href={`/profile#save=${jobId}-${index}`} className="pace-tap font-semibold text-pace-blue">
+                          Save to my profile →
+                        </Link>
                       </p>
                     ) : null}
                     {saved?.index === index ? (
@@ -782,7 +800,13 @@ export default function DrawFlow() {
           <div className="rounded-lg border border-pace-line bg-pace-warm p-5">
             <p className="font-bebas text-lg tracking-[0.08em]">Turning your picture into a simple drawing…</p>
             <WaitBar since={sketch.since ?? Date.now()} expectSec={SKETCH_SEC} steps={SKETCH_STEPS} waiting={sketch.inLine} />
-            <p className="mt-2 text-sm text-pace-muted">This usually takes under a minute. Keep this page open.</p>
+            {sketch.away ? (
+              <p className="mt-2 text-sm font-semibold">
+                Our drawing computer is switched off right now, so this will not finish until it is back. Please try again later.
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-pace-muted">This usually takes under a minute. Keep this page open.</p>
+            )}
           </div>
         ) : null}
         {file && editorFile ? (
@@ -891,7 +915,7 @@ export default function DrawFlow() {
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {(
               [
-                ["best", "Best quality", "The route that looks most like your picture, at whatever length that takes. Often 20 km or more; a name can need 40."],
+                ["best", "Best quality", "The route that looks most like your picture, at whatever length that takes. Often 20 km (12 mi) or more; a name can need 40 km (25 mi)."],
                 ["distance", "A specific distance", "A route close to the distance you choose. The shorter it is, the less detail the streets can show."],
               ] as const
             ).map(([value, title, text]) => (
@@ -959,6 +983,12 @@ export default function DrawFlow() {
             {busy ? "Uploading…" : "Draw it"}
           </button>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
+          <p className="text-xs text-pace-muted">
+            We keep a copy of your picture to improve the drawings. It is not shown to anyone.{" "}
+            <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
+              Privacy
+            </Link>
+          </p>
         </div>
       </div>
     </div>

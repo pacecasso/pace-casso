@@ -18,6 +18,7 @@ export type Kv = {
   /** a small table under one key */
   hset(key: string, field: string, value: string): Promise<void>;
   hall(key: string): Promise<Record<string, string>>;
+  hdel(key: string, field: string): Promise<void>;
 };
 
 const redisKv: Kv = {
@@ -43,6 +44,9 @@ const redisKv: Kv = {
     const out: Record<string, string> = {};
     for (let i = 0; i + 1 < flat.length; i += 2) out[flat[i]] = flat[i + 1];
     return out;
+  },
+  hdel: async (key, field) => {
+    await redis(["HDEL", key, field]);
   },
 };
 
@@ -76,6 +80,7 @@ export function memoryKv(): Kv {
     },
     hset: async (k, f, v) => void tables.set(k, { ...tables.get(k), [f]: v }),
     hall: async (k) => ({ ...tables.get(k) }),
+    hdel: async (k, f) => void delete tables.get(k)?.[f],
   };
 }
 

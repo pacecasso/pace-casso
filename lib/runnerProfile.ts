@@ -6,6 +6,9 @@
  */
 
 import { useEffect, useState } from "react";
+import { formatDistance, KM_PER_MI, type DistanceUnit } from "./distance";
+
+export { formatDistance, KM_PER_MI, withMiles, type DistanceUnit } from "./distance";
 
 const STORAGE_KEY = "pacecasso-runner-profile-v1";
 /** 6:00 /km, moderate easy pace. Keeps first-time users from seeing "0:00". */
@@ -13,8 +16,6 @@ export const DEFAULT_PACE_SEC_PER_KM = 360;
 export const DEFAULT_UNIT: DistanceUnit = "km";
 const MIN_PACE_SEC_PER_KM = 120; // 2:00/km — elite pro pace; any tighter is a typo
 const MAX_PACE_SEC_PER_KM = 1200; // 20:00/km — brisk walk
-
-export type DistanceUnit = "km" | "mi";
 
 export type RunnerProfile = {
   paceSecPerKm: number;
@@ -25,8 +26,6 @@ export const DEFAULT_RUNNER_PROFILE: RunnerProfile = {
   paceSecPerKm: DEFAULT_PACE_SEC_PER_KM,
   unit: DEFAULT_UNIT,
 };
-
-export const KM_PER_MI = 1.609344;
 
 export function loadRunnerProfile(): RunnerProfile {
   if (typeof window === "undefined") return DEFAULT_RUNNER_PROFILE;
@@ -89,16 +88,6 @@ export function useRunnerProfile(): [
 }
 
 /** "11.4 km" or "7.1 mi" (1-decimal) — consistent across Steps 2/4/5. */
-export function formatDistance(distanceKm: number, unit: DistanceUnit): string {
-  if (!Number.isFinite(distanceKm) || distanceKm <= 0) {
-    return unit === "mi" ? "— mi" : "— km";
-  }
-  if (unit === "mi") {
-    return `${(distanceKm / KM_PER_MI).toFixed(1)} mi`;
-  }
-  return `${distanceKm.toFixed(1)} km`;
-}
-
 /**
  * Short time format tuned for route lengths (minutes → hours). "24 min",
  * "1h 24m", or "2h 05m". Never "90m" or "0h 24m".
@@ -143,7 +132,7 @@ export function estimateSeconds(
   return distanceKm * paceSecPerKm;
 }
 
-/** "11.4 km · 1h 24m" — the canonical one-line stat display. */
+/** "11.4 km (7.1 mi) · 1h 24m" — the canonical one-line stat display. */
 export function formatRouteStats(
   distanceKm: number,
   profile: RunnerProfile,

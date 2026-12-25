@@ -1,6 +1,8 @@
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 
+const H2 = "mt-10 font-pace-heading text-xl uppercase tracking-wide text-pace-blue sm:text-2xl";
+
 export default function HowPage() {
   return (
     <>
@@ -23,36 +25,84 @@ export default function HowPage() {
             </span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            You bring a logo or a picture. We turn it into a route on real
-            streets that you can run and download. Four steps.
+            Pick a picture that is already on the streets, or bring your own. Run it, send in your run, and get credit for it.
           </p>
 
-          <ol className="mt-10 flex flex-col gap-5">
+          <h2 className={H2}>1. Pick your route</h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+            <Choice href="/branded" title="Run a brand" link="See the brands">
+              A company&apos;s logo, with a reward for running it.
+            </Choice>
+            <Choice href="/gallery" title="Run a picture" link="Open the gallery">
+              A rabbit, an anchor, a smiley and more, ready to download.
+            </Choice>
+            <Choice href="/draw" title="Run your own" link="Draw my logo">
+              Upload a logo or picture and we fit it onto the streets.
+            </Choice>
+          </ul>
+
+          <h2 className={H2}>Drawing your own?</h2>
+          <ol className="mt-4 flex flex-col gap-4">
             <StepCard
-              num="01"
+              num="A"
               title="Upload your picture"
               body="A logo, a drawing or a photo. New York City only for now. Bold, simple shapes work best."
             />
             <StepCard
-              num="02"
+              num="B"
               title="Check the line drawing"
               body="We turn your picture into a few simple lines, because that is what goes on the streets. Erase what you do not want, or add a line with the pen."
             />
             <StepCard
-              num="03"
-              title="Pick your route"
-              body="We search Manhattan, Brooklyn and Queens for streets that fit and show you up to five versions at different lengths. The star marks the one that looks most like your picture."
+              num="C"
+              title="Choose a version"
+              body="We search Manhattan, Brooklyn and Queens and show you up to five versions at different lengths. The star marks the one that looks most like your picture. Save it to your profile, so you can add your run later."
+            />
+          </ol>
+
+          <h2 className={H2}>2. Run it</h2>
+          <ol className="mt-4 flex flex-col gap-4">
+            <StepCard
+              num="1"
+              title="Load the route"
+              body="Download the GPX file and open it in your running app or watch. Every turn is marked."
             />
             <StepCard
-              num="04"
-              title="Download and run it"
-              body="Get the GPX file for your running app or watch, with every turn marked. Run it, share the picture."
+              num="2"
+              title="Record your run"
+              body="Record with the app you always use. Follow every street of the drawing. Getting there and home does not matter."
+            />
+          </ol>
+
+          <h2 className={H2}>3. Get credit</h2>
+          <ol className="mt-4 flex flex-col gap-4">
+            <StepCard
+              num="1"
+              title="Send in your run"
+              body={
+                <>
+                  Export the run from your app as a GPX or TCX file. For a brand&apos;s logo, send it in on{" "}
+                  <Link href="/rewards" className="text-pace-blue underline underline-offset-2">Rewards</Link>; for anything else, on{" "}
+                  <Link href="/profile" className="text-pace-blue underline underline-offset-2">your profile</Link>. We check that you
+                  ran the streets.
+                </>
+              }
+            />
+            <StepCard
+              num="2"
+              title="Earn the reward"
+              body="Ran a brand's logo? You get the brand's code on the spot. We are still testing this: Gas Digital gives practice codes, and the other rewards on the Branded page are examples."
+            />
+            <StepCard
+              num="3"
+              title="Collect your PCRs"
+              body="Every route you ran becomes a PCR, a PaceCasso route, on your profile. Keep them to yourself, or make them public and share the page."
             />
           </ol>
 
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-10 sm:flex-row sm:justify-center">
-            <Link href="/draw" className="pace-btn-primary px-8">
-              Draw my logo
+            <Link href="/branded" className="pace-btn-primary px-8">
+              Pick a route
             </Link>
             <Link
               href="/create?new=1"
@@ -70,6 +120,18 @@ export default function HowPage() {
         </div>
       </main>
     </>
+  );
+}
+
+function Choice({ href, title, link, children }: { href: string; title: string; link: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className="flex h-full flex-col border border-pace-line border-t-[3px] border-t-pace-yellow bg-pace-warm p-5 hover:border-pace-blue">
+        <strong className="font-bebas text-lg tracking-[0.1em]">{title}</strong>
+        <span className="mt-1 flex-1 text-sm leading-relaxed text-pace-muted">{children}</span>
+        <span className="mt-3 text-sm font-semibold text-pace-blue">{link} →</span>
+      </Link>
+    </li>
   );
 }
 
@@ -97,9 +159,9 @@ function StepCard({
           {num}
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-bebas text-base tracking-[0.1em] text-pace-ink">
+          <h3 className="font-bebas text-base tracking-[0.1em] text-pace-ink">
             {title}
-          </h2>
+          </h3>
           <div className="mt-1 text-sm leading-relaxed text-pace-muted">
             {body}
           </div>

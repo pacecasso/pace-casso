@@ -3,7 +3,9 @@ import { GET, POST } from "../app/api/profile/route";
 import { POST as CLAIM } from "../app/api/rewards/claim/route";
 import { kv, memoryKv } from "./kv";
 import { siteOf } from "./passkeys";
-import { addRun, cleanName, createUser, linkUser, listRuns, makeLink, sessionUser, startSession } from "./profiles";
+import { ALL_RUNS } from "./allRuns";
+import { checkRun } from "./runCheck";
+import { addRun, cleanName, cleanPhoto, communityProfiles, createUser, deleteUser, linkUser, listRuns, makeLink, publicProfile, saveOwnRoute, sessionUser, startSession } from "./profiles";
 import { REWARD_CAMPAIGNS } from "./rewardCampaigns";
 import type { RunPoint } from "./runCheck";
 import type { LatLng } from "./turnCues";
@@ -62,8 +64,29 @@ async function main() {
   assert.strictEqual((await listRuns(store, sam.id)).length, 1);
   assert.strictEqual((await listRuns(store, kim.id)).length, 0);
 
+  // someone who deleted their profile and starts over can add their own run again
+  await deleteUser(store, sam);
+  const sam2 = await createUser(store, "Sam");
+  assert.strictEqual((await addRun(store, sam2, A.routeId, r1))?.status, "saved");
+  assert.strictEqual((await addRun(store, kim, A.routeId, r1))?.status, "run-used", "still not for others");
+
+  // a run of someone's own drawing
+  const drawing: LatLng[] = [[40.72, -73.99], [40.73, -73.99], [40.73, -73.98], [40.72, -73.98], [40.72, -73.99]];
+  await saveOwnRoute(store, kim, "job-0", "My star", drawing);
+  await saveOwnRoute(store, kim, "job-0", "My star", drawing);
+  const own = (await store.hall(`profile:routes:${kim.id}`));
+  const ownId = Object.keys(own)[0];
+  assert.strictEqual(Object.keys(own).length, 1, "saving it twice keeps one");
+  assert.strictEqual((await addRun(store, kim, ownId, run(drawing, now - 5e6)))?.status, "saved");
+  assert.ok((await listRuns(store, kim.id))[0].line!.length === 5);
+  assert.strictEqual(await addRun(store, sam2, ownId, run(drawing, now - 5e6)), null, "other people's drawings stay theirs");
+
+  // every route we show can be run and passes
+  for (const r of ALL_RUNS) assert.ok(checkRun({ points: r.coords }, run(r.coords, now - 5e7)).ok, r.id);
+
   // links and sessions
-  const t = await startSession(store, sam.id);
+  await store.set(`profile:user:${sam.id}`, JSON.stringify(sam));
+  const t = await startSession(store, sam);
   assert.strictEqual((await sessionUser(store, t))?.name, "Sam");
   assert.strictEqual(await sessionUser(store, "made-up-token-made-up-token"), null);
   const link = await makeLink(store, sam);
@@ -104,6 +127,72 @@ async function main() {
   const palPhone = browser();
   await palPhone.post({ do: "link-open", link: pal.link.split("#open=")[1] });
   assert.strictEqual((await palPhone.me()).user?.name, "Pal");
+
+  // friends' links can be made again until they have been in
+  const kit = (await owner.post({ do: "create-friend", name: "Kit" })).body as unknown as { link: string };
+  const waiting = () => owner.me().then((m) => (m as unknown as { friends: { id: string; name: string }[] }).friends);
+  assert.deepStrictEqual((await waiting()).map((f) => f.name), ["Kit"], "Pal is in already");
+  const kitId = (await waiting())[0].id;
+  assert.strictEqual((await palPhone.post({ do: "friend-link", id: kitId })).status, 400, "only by who made it");
+  const kit2 = (await owner.post({ do: "friend-link", id: kitId })).body as unknown as { link: string };
+  const kitPhone = browser();
+  assert.strictEqual((await kitPhone.post({ do: "link-open", link: kit.link.split("#open=")[1] })).status, 400);
+  assert.strictEqual((await kitPhone.post({ do: "link-open", link: kit2.link.split("#open=")[1] })).status, 200);
+  assert.deepStrictEqual(await waiting(), []);
+  assert.strictEqual((await owner.post({ do: "friend-link", id: kitId })).status, 400, "Kit's own now");
+
+  // a page that lost track must not replace the profile
+  assert.strictEqual((await owner.post({ do: "create", name: "Second" })).status, 409);
+  assert.strictEqual((await owner.me()).user?.name, "Owner");
+
+  // details
+  type Mine = { user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean } };
+  const about = async (b: ReturnType<typeof browser>) => ((await b.me()) as unknown as Mine).user;
+  const jpg = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]).toString("base64")}`;
+  assert.strictEqual(cleanPhoto(jpg), jpg);
+  for (const bad of ["data:image/svg+xml;base64,AAAA", jpg.replace("jpeg", "png"), "data:image/jpeg;base64,PHN2Zz4=", jpg + '"onload="x', "x".repeat(70_000), 5]) assert.strictEqual(cleanPhoto(bad), null);
+  assert.strictEqual((await owner.post({ do: "update", name: "Owner One", email: "nope" })).status, 400);
+  assert.strictEqual((await owner.post({ do: "update", name: "Owner One", email: "O@x.com", city: "New York", photo: jpg })).status, 200);
+  assert.deepStrictEqual([(await about(owner)).email, (await about(owner)).city, (await about(owner)).photo], ["o@x.com", "New York", jpg]);
+  await owner.post({ do: "update", name: "Owner One", city: "Boston" });
+  assert.deepStrictEqual([(await about(owner)).email, (await about(owner)).city, (await about(owner)).photo], [undefined, "Boston", jpg], "the picture stays unless it is changed");
+
+  // the public page
+  const live = kv()!;
+  assert.deepStrictEqual(await communityProfiles(live), []);
+  await owner.post({ do: "update", name: "Owner One", email: "o@x.com", city: "Boston" });
+  await owner.post({ do: "show", shown: true });
+  const slug = (await about(owner)).slug!;
+  assert.deepStrictEqual(await communityProfiles(live), [], "nothing run yet");
+  const ownPts = run(A.route.points, now - 3e6).map((p) => [p.lat, p.lng, p.t]);
+  const prize = await owner.claim({ campaign: "gas-digital", email: "o@x.com", points: ownPts });
+  const seen = (await publicProfile(live, slug))!;
+  assert.ok(seen.name === "Owner One" && seen.runs.length === 1 && seen.runs[0].sponsor === "Gas Digital");
+  assert.ok(!JSON.stringify(seen).includes("o@x.com") && !JSON.stringify(seen).includes(prize.code), "no email, no code");
+  assert.strictEqual((await communityProfiles(live)).length, 1);
+  const key = ((await owner.me()).runs[0] as unknown as { key: string }).key;
+  assert.strictEqual((await palPhone.post({ do: "hide-run", key, hidden: true })).status, 404, "not someone else's run");
+  await owner.post({ do: "hide-run", key, hidden: true });
+  assert.strictEqual((await publicProfile(live, slug))!.runs.length, 0);
+  await owner.post({ do: "hide-run", key, hidden: false });
+  await owner.post({ do: "show", shown: false });
+  assert.strictEqual(await publicProfile(live, slug), null);
+  assert.deepStrictEqual(await communityProfiles(live), []);
+  await owner.post({ do: "show", shown: true });
+  assert.strictEqual((await about(owner)).slug, slug, "the same address again");
+  assert.strictEqual((await owner.post({ do: "save-route", job: "0".repeat(32), index: 0, title: "x" })).status, 404);
+
+  // signed out everywhere but here
+  const back = (await owner.post({ do: "make-link" })).body as unknown as { link: string };
+  const second = browser();
+  await second.post({ do: "link-open", link: back.link.split("#open=")[1] });
+  assert.strictEqual((await second.me()).user?.name, "Owner One");
+  await owner.post({ do: "sign-out-everywhere" });
+  assert.strictEqual((await second.me()).user, null);
+  assert.strictEqual((await owner.me()).user?.name, "Owner One");
+  assert.strictEqual((await browser().post({ do: "link-look", link: back.link.split("#open=")[1] })).status, 400);
+  await owner.post({ do: "delete" });
+  assert.strictEqual(await publicProfile(live, slug), null, "deleted means gone");
 
   // a reward claimed while signed in lands on the profile with its code
   const pts = (r: RunPoint[]) => r.map((p) => [p.lat, p.lng, p.t]);

@@ -1,6 +1,7 @@
+import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import ProfilePanel from "../../components/ProfilePanel";
-import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
+import { ALL_RUNS } from "../../lib/allRuns";
 
 export default function ProfilePage() {
   return (
@@ -8,7 +9,13 @@ export default function ProfilePage() {
       <MarketingNav />
       <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-2xl">
-          <ProfilePanel routes={DRAW_GALLERY_RUNS.map((r) => ({ id: r.id, title: r.title, km: r.distanceKm }))} />
+          <ProfilePanel routes={ALL_RUNS.map((r) => ({ id: r.id, title: r.title, km: r.distanceKm }))} />
+          <p className="mt-10 border-t border-pace-line pt-4 text-xs text-pace-muted">
+            What we keep and who sees it:{" "}
+            <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
+              Privacy
+            </Link>
+          </p>
         </div>
       </main>
     </>

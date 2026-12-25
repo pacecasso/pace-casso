@@ -9,7 +9,7 @@ import routes from "./data/draw-gallery-routes.json";
  * engine's route with points that lie on a straight line dropped.
  */
 const CARDS: { id: keyof typeof routes; title: string; icon: string; place: string; blurb: string; brand?: string }[] = [
-  { id: "draw-umbrella", title: "Umbrella", icon: "☂️", place: "East New York & City Line", blurb: "Three panels and a hooked handle, about a half marathon and a bit more." },
+  { id: "draw-umbrella", title: "Umbrella", icon: "☂️", place: "East New York & City Line", blurb: "Three panels and a hooked handle. A half marathon, then another 6 km (3.7 mi)." },
   { id: "draw-rabbit", title: "Manhattan Rabbit", icon: "🐇", place: "Chelsea to the Lower East Side", blurb: "Ears by the Hudson, nose by the East River." },
   { id: "draw-anchor", title: "Downtown Anchor", icon: "⚓", place: "East Village to Chinatown", blurb: "Dropped between two rivers, with the hooks curling up on both sides." },
   { id: "draw-leaf", title: "The Leaf", icon: "🌿", place: "Chelsea to the Lower East Side", blurb: "Seven points, river to river. Take it easy on the corners." },
@@ -19,7 +19,6 @@ const CARDS: { id: keyof typeof routes; title: string; icon: string; place: stri
 
   { id: "draw-gas-manhattan", brand: "Gas Digital", title: "GAS Downtown", icon: "⛽", place: "Nolita & the Lower East Side", blurb: "Three big letters between Houston Street and Broome." },
   { id: "draw-gas", brand: "Gas Digital", title: "GAS Brooklyn", icon: "⛽", place: "East Flatbush, Brooklyn", blurb: "The same letters on a square street grid. Short enough for a lunch run." },
-  { id: "draw-gas-pump", brand: "Gas Digital", title: "Gas Pump", icon: "⛽", place: "East New York, Brooklyn", blurb: "A pump with its window, and the hose hanging off the side." },
   { id: "draw-gas-digital", brand: "Gas Digital", title: "Gas Digital", icon: "🎧", place: "Downtown Manhattan", blurb: "The whole logo: the pump, the hose and the man in headphones." },
   { id: "draw-apple", brand: "Apple", title: "Apple", icon: "🍎", place: "Greenwich Village to the Lower East Side", blurb: "Bite on the right and a leaf on top." },
   { id: "draw-nike", brand: "Nike", title: "Nike", icon: "👟", place: "Bed-Stuy, Bushwick & Ridgewood", blurb: "One long swoosh from Brooklyn up into Queens." },

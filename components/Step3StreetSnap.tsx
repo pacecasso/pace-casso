@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { LatLngExpression } from "leaflet";
 import { useEffect, useMemo, useState } from "react";
+import { formatDistance } from "../lib/runnerProfile";
 import { OSM_TILE_ATTRIBUTION, OSM_TILE_URL } from "../lib/mapAttribution";
 import {
   interpretationMatchPercent,
@@ -340,7 +341,7 @@ export default function Step3StreetSnap({
                 <p className="text-[11px] text-pace-ink">
                   <span className="text-pace-muted">Distance</span>{" "}
                   <span className="font-bold tabular-nums text-pace-ink">
-                    {distanceKm.toFixed(2)} km
+                    {formatDistance(distanceKm, "km")}
                   </span>
                 </p>
                 <p className="text-[11px] text-pace-muted">

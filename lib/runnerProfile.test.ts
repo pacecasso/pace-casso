@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import {
   formatDistance,
+  withMiles,
   formatDuration,
   formatPace,
   formatRouteStats,
@@ -10,8 +11,10 @@ import {
 } from "./runnerProfile";
 
 // formatDistance
-assert.strictEqual(formatDistance(11.4, "km"), "11.4 km");
-assert.strictEqual(formatDistance(11.4, "mi"), "7.1 mi"); // 11.4 / 1.609344 ≈ 7.08
+assert.strictEqual(formatDistance(11.4, "km"), "11.4 km (7.1 mi)");
+assert.strictEqual(withMiles("No version under 25 km here."), "No version under 25 km (15.5 mi) here.");
+assert.strictEqual(withMiles("under 25 km (15.5 mi)"), "under 25 km (15.5 mi)");
+assert.strictEqual(formatDistance(11.4, "mi"), "7.1 mi (11.4 km)"); // 11.4 / 1.609344 ≈ 7.08
 assert.strictEqual(formatDistance(0, "km"), "— km");
 assert.strictEqual(formatDistance(NaN, "mi"), "— mi");
 
@@ -46,11 +49,11 @@ assert.strictEqual(estimateSeconds(NaN, 360), 0);
 // formatRouteStats round-trip
 assert.strictEqual(
   formatRouteStats(10, DEFAULT_RUNNER_PROFILE),
-  "10.0 km · 1h 00m",
+  "10.0 km (6.2 mi) · 1h 00m",
 );
 assert.strictEqual(
   formatRouteStats(11.4, { paceSecPerKm: 360, unit: "mi" }),
-  "7.1 mi · 1h 08m",
+  "7.1 mi (11.4 km) · 1h 08m",
 );
 
 console.log("runnerProfile tests ok");

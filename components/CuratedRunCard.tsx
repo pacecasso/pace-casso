@@ -2,8 +2,11 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
+import type { CardReward } from "../lib/rewardCampaigns";
+import { formatDistance } from "../lib/distance";
 
 const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
   ssr: false,
@@ -14,13 +17,22 @@ const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
   ),
 });
 
+const REWARD_LABEL: Record<CardReward["status"], string> = {
+  live: "Run it and earn",
+  practice: "Run it and earn (test, practice code)",
+  example: "Example reward, not a real offer",
+};
+
 /**
  * Gallery card for a curated run. Clicking opens an interactive map preview
  * of the actual route — the GPX download lives inside the preview, so nobody
  * gets a surprise download from a single click.
  */
-export default function CuratedRunCard({ run }: { run: CuratedRun }) {
+export default function CuratedRunCard({ run, reward }: { run: CuratedRun; reward?: CardReward }) {
   const [open, setOpen] = useState(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  // the older routes carry their distance inside `area`: "Midtown · 16.4 km, one continuous line"
+  const facts = `${run.area.replace(/ · [\d.]+ km, one continuous line$/, "")} · ${formatDistance(run.distanceKm, "km")}`;
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -36,7 +48,13 @@ export default function CuratedRunCard({ run }: { run: CuratedRun }) {
       if (e.key === "Escape") close();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // the keyboard goes into the preview, and back to the card afterwards
+    const before = document.activeElement as HTMLElement | null;
+    closeButton.current?.focus();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      before?.focus?.();
+    };
   }, [open, close]);
 
   return (
@@ -61,8 +79,14 @@ export default function CuratedRunCard({ run }: { run: CuratedRun }) {
             {run.title}
           </h3>
           <p className="mt-0.5 font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-            {run.area} · {run.distanceKm} km
+            {facts}
           </p>
+          {reward ? (
+            <p className="mt-3 rounded border-l-2 border-pace-yellow bg-pace-warm px-3 py-2 text-sm">
+              <span className="block text-[11px] font-semibold text-pace-muted">{REWARD_LABEL[reward.status]}</span>
+              <strong>{reward.text}</strong>
+            </p>
+          ) : null}
           <p className="mt-2 text-xs leading-relaxed text-pace-muted">
             {run.blurb}
           </p>
@@ -89,10 +113,12 @@ export default function CuratedRunCard({ run }: { run: CuratedRun }) {
                   {run.title}
                 </h3>
                 <p className="mt-0.5 truncate font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-                  {run.area} · {run.distanceKm} km{run.fromDraw ? "" : " · verified walkable"}
+                  {facts}
+                  {run.fromDraw ? "" : " · verified walkable"}
                 </p>
               </div>
               <button
+                ref={closeButton}
                 type="button"
                 onClick={close}
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl leading-none text-pace-muted transition hover:bg-pace-ink/10 hover:text-pace-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pace-yellow"
@@ -112,7 +138,16 @@ export default function CuratedRunCard({ run }: { run: CuratedRun }) {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-pace-line px-4 py-3">
               <p className="text-xs text-pace-muted">
-                Pan and zoom to check the streets, then take it with you.
+                {!reward ? (
+                  "Ran it? Send in your run and it goes on your profile."
+                ) : reward.status === "example" ? (
+                  <>Example reward: {reward.text}. This company has not agreed to it, so it cannot be claimed.</>
+                ) : (
+                  <>Run it and earn: {reward.text}.</>
+                )}{" "}
+                <Link href={reward && reward.status !== "example" ? "/rewards" : "/profile"} className="text-pace-blue underline underline-offset-2">
+                  {reward && reward.status !== "example" ? "Claim it" : "Add a run"}
+                </Link>
               </p>
               <div className="flex gap-2">
                 <button

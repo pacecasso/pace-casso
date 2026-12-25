@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatDistance } from "../lib/runnerProfile";
 import { renderRouteToDataUrl } from "../lib/renderRouteImage";
 import {
   applyStrokeEdits,
@@ -404,7 +405,7 @@ export default function StepStrokeEdit({
             ) : null}
           </div>
           <p className="mt-1 font-dm text-[11px] text-pace-muted">
-            {km > 0 ? `${km.toFixed(1)} km` : "—"} · {strokes.length} line{strokes.length === 1 ? "" : "s"}
+            {km > 0 ? formatDistance(km, "km") : "—"} · {strokes.length} line{strokes.length === 1 ? "" : "s"}
           </p>
           {error ? (
             <p className="mt-1 max-w-[320px] rounded border-l-2 border-pace-yellow bg-pace-yellow/10 px-2 py-1.5 text-center font-dm text-[11px] leading-snug text-pace-ink">

@@ -11,6 +11,7 @@ import {
 } from "react";
 
 const CREATE_INTRO_STORAGE_KEY = "pacecasso-create-intro-dismissed-v1";
+import { formatDistance } from "../lib/runnerProfile";
 import type { RouteLineString } from "../lib/routeTypes";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import { readyRouteToLine } from "../lib/readyToRunRouteLibrary";
@@ -372,7 +373,7 @@ export default function WorkflowController() {
     const routeForDistance = finalRoute ?? editedRoute ?? snappedRoute;
     const dm = routeForDistance ? safeRouteDistanceMeters(routeForDistance) : null;
     if (dm != null) {
-      parts.push(`${(dm / 1000).toFixed(1)} km`);
+      parts.push(formatDistance(dm / 1000, "km"));
     }
     return parts.join(" · ");
   }, [

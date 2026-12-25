@@ -250,7 +250,7 @@ export default function Step5RouteComplete({
       const safeDistance = safeRouteDistanceMeters(route);
       const distanceLabel =
         safeDistance != null
-          ? `${(safeDistance / 1000).toFixed(1)} km`
+          ? formatDistance(safeDistance / 1000, runnerProfile.unit)
           : "";
       const blob = await recordRouteAnimation(coords, {
         distanceLabel,
@@ -274,7 +274,7 @@ export default function Step5RouteComplete({
     } finally {
       setAnimBusy(false);
     }
-  }, [routeLine, route]);
+  }, [routeLine, route, runnerProfile.unit]);
 
   const safeDistance = safeRouteDistanceMeters(route);
   const distanceKmNumeric =
