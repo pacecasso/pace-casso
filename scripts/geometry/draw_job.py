@@ -460,6 +460,14 @@ def distance_routes(mask, words_mask, name, km, has_words):
     return out
 
 
+# the picture-only versions are ranked by eye.py (the whole finished route, one
+# tolerance at every size) instead of the fit's own likeness, which favours the
+# shortest. Live since Dec 25: Ralph picked its star 16 times and the old one 4
+# on 22 blind pairs. main() turns it off for drawings with words: their versions
+# are compared on how the letters read, a different scale. EYE_SCORE=0 = as before
+EYE = os.environ.get("EYE_SCORE", "1") != "0"
+
+
 def match(res):
     """how much the route looks like the drawing, on one 0..1 scale for every
     version: the likeness of the whole drawing (less the tilt and broken-line
@@ -467,11 +475,16 @@ def match(res):
     half and half (the same order as the fit's own score among word versions;
     the mark on its own has no letters to cover and is judged as a picture)"""
     tcov = res["text_cov"]
+    if tcov is None and EYE and res["plan"]["strokes"]:
+        import eye
+        if "eye" not in res: res["eye"] = float(np.clip(eye.score(res), 0, 1))
+        return res["eye"]
     if tcov is None: return float(res["score"])
     return 0.5 * float(res["score"] - tcov) + 0.5 * float(tcov)
 
 
 def main():
+    global EYE
     src, out = sys.argv[1], sys.argv[2]
     text_mode = next((a.split("=", 1)[1] for a in sys.argv[3:] if a.startswith("--text=")), "drop")
     lineart = "--lineart" in sys.argv[3:]
@@ -509,6 +522,7 @@ def main():
     else:
         mask, F.PARTS = P.ink_parts(src)
         lanes = LANES
+    EYE = EYE and lineart and not words
     results, notes, seen = [], [], set()
     if ask is not None:
         results = distance_routes(mask, words_mask, name, ask, bool(lineart and words))
