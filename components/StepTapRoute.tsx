@@ -424,7 +424,8 @@ export default function StepTapRoute({
               <strong className="text-pace-ink">Right-click</strong>{" "}(long-press on a phone) for more.
             </li>
             <li>
-              <strong className="text-pace-ink">Ruler</strong>{" "}(or Ctrl) for a straight line.
+              <strong className="text-pace-ink">Follow streets</strong>{" "}keeps you on the roads.{" "}
+              <strong className="text-pace-ink">Straight line</strong>{" "}cuts right across, good for parks.
             </li>
             <li>
               Tap the <span className="font-semibold text-green-700">green start</span>{" "}
@@ -437,7 +438,7 @@ export default function StepTapRoute({
             </p>
           ) : null}
           <p className="mt-3 hidden font-dm text-[10px] text-pace-muted lg:block">
-            Keys: Z undo · Y redo · Del remove point · R ruler · V reverse · F fit · U km/mi
+            Keys: Z undo · Y redo · Del remove point · R streets or straight · V reverse · F fit · U km/mi
           </p>
           {onSwitchToSketch ? (
             <button
@@ -516,10 +517,12 @@ export default function StepTapRoute({
             </PillButton>
           </MapPill>
 
-          {/* on a phone: stacked in the right corner. Side by side it covered the
-              last toolbar button ("Close the loop") on a 320 px screen. */}
-          <MapPill className="left-1/2 top-3 -translate-x-1/2 max-sm:left-auto max-sm:right-2 max-sm:translate-x-0 max-sm:flex-col">
+          {/* With words, not icons alone (Ralph, Dec 26: "not clear what the
+              difference is"). Its own row under the toolbar on anything narrower
+              than a laptop, where the two would overlap. */}
+          <MapPill className="left-1/2 top-3 -translate-x-1/2 max-xl:top-[4.1rem] max-sm:left-2 max-sm:translate-x-0">
             <PillButton
+              words
               label="Follow streets"
               shortcut="R"
               active={mode === "streets"}
@@ -528,6 +531,7 @@ export default function StepTapRoute({
               {Icons.walk}
             </PillButton>
             <PillButton
+              words
               label="Straight line"
               shortcut="R"
               active={mode === "straight"}
@@ -563,7 +567,7 @@ export default function StepTapRoute({
           />
 
           {nPoints === 0 ? (
-            <div className="pointer-events-none absolute left-1/2 top-16 z-[1000] -translate-x-1/2 rounded-full bg-pace-ink/80 px-3 py-1.5 font-dm text-xs font-semibold text-white shadow">
+            <div className="pointer-events-none absolute left-1/2 top-16 z-[1000] whitespace-nowrap max-xl:top-[7.6rem] -translate-x-1/2 rounded-full bg-pace-ink/80 px-3 py-1.5 font-dm text-xs font-semibold text-white shadow">
               Tap the map to place your start
             </div>
           ) : null}

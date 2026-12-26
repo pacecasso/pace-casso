@@ -122,6 +122,7 @@ export function PillButton({
   active,
   children,
   shortcut,
+  words,
 }: {
   label: string;
   onClick: () => void;
@@ -129,6 +130,8 @@ export function PillButton({
   active?: boolean;
   children: ReactNode;
   shortcut?: string;
+  /** show the label beside the icon: for a choice an icon alone does not explain */
+  words?: boolean;
 }) {
   return (
     <button
@@ -141,11 +144,14 @@ export function PillButton({
       // 40 px on phones and tablets (a thumb), 36 px with a mouse
       className={`flex h-10 min-w-10 items-center justify-center rounded-md px-2 transition lg:h-9 lg:min-w-9 ${
         active
-          ? "bg-pace-ink/10 text-pace-ink"
+          ? words
+            ? "bg-pace-yellow text-pace-ink"
+            : "bg-pace-ink/10 text-pace-ink"
           : "text-pace-ink/80 hover:bg-pace-ink/5 hover:text-pace-ink"
       } disabled:cursor-default disabled:text-pace-ink/25 disabled:hover:bg-transparent`}
     >
       {children}
+      {words ? <span className="ml-1.5 whitespace-nowrap font-dm text-xs font-semibold">{label}</span> : null}
     </button>
   );
 }
