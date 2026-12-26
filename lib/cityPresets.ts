@@ -51,7 +51,7 @@ export const MANHATTAN_PRESET: CityPreset = {
   id: "manhattan",
   label: "Manhattan",
   region: "New York City",
-  tagline: "Tilted grid, dense avenues — letters and portraits shine here.",
+  tagline: "Tight grid, long avenues. Great for letters.",
   defaultCenter: [40.7831, -73.9712],
   // East edge stays west of the East River so the preset reads as Manhattan.
   searchBounds: {

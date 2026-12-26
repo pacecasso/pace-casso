@@ -32,8 +32,7 @@ export default function StepCityGate({
           Pick your city
         </h2>
         <p className="max-w-md font-dm text-xs leading-relaxed text-pace-muted sm:text-sm">
-          We&apos;ll draw your art across this city&apos;s streets. More cities
-          soon!
+          Where are you running? More cities soon!
         </p>
       </div>
 
@@ -82,8 +81,7 @@ export default function StepCityGate({
           own box and a real button. */}
       <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-xl border border-pace-line bg-pace-white p-4 text-center">
         <p className="font-dm text-xs leading-relaxed text-pace-muted sm:text-sm">
-          Have a logo or a picture to upload? That works in New York City only
-          for now, whichever city you pick here.
+          Got a logo or picture? Uploads are New York City only for now.
         </p>
         <Link href="/draw" className="pace-btn-ghost pace-btn-ghost--sm">
           Upload a picture →

@@ -37,12 +37,12 @@ const dmSans = DM_Sans({
 });
 
 const siteDescription =
-  "Sketch a shape on the map or trace a photo, snap it to real streets, tune waypoints, and export GPX for your watch. Your city is your canvas.";
+  "Give us a picture. We turn it into a run on real streets. Your city is your canvas.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: "PaceCasso — Design runnable routes on the map",
+    default: "PaceCasso | Run your art",
     template: "%s · PaceCasso",
   },
   description: siteDescription,

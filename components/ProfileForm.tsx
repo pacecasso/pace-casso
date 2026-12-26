@@ -10,7 +10,7 @@ const SIZE = 256;
 /** a small square JPEG of the middle of the picture; redrawing it also drops where and when it was taken */
 async function squarePhoto(file: File): Promise<string> {
   const bmp = await createImageBitmap(file).catch(() => null);
-  if (!bmp) throw new Error("We could not open that picture. Try a JPG or PNG.");
+  if (!bmp) throw new Error("Couldn't open that picture. Try a JPG or PNG.");
   const c = document.createElement("canvas");
   c.width = c.height = SIZE;
   const g = c.getContext("2d")!;
@@ -22,7 +22,7 @@ async function squarePhoto(file: File): Promise<string> {
     const url = c.toDataURL("image/jpeg", q);
     if (url.length < 58_000) return url;
   }
-  throw new Error("We could not make that picture small enough. Try another one.");
+  throw new Error("That picture is too big. Try another one.");
 }
 
 const input = "mt-1 w-full max-w-sm rounded border border-pace-line bg-pace-white px-3 py-2 text-base";
@@ -96,7 +96,7 @@ export default function ProfileForm({
       </div>
       <div>
         <label htmlFor="profile-email" className="block text-xs font-semibold">
-          Email <span className="font-normal text-pace-muted">{mail ? "(optional, only you see it; lets you back in if you lose your phone)" : "(optional, only you see it; we do not send email yet)"}</span>
+          Email <span className="font-normal text-pace-muted">{mail ? "(optional, private, gets you back in if you lose your phone)" : "(optional, private, we don't send email yet)"}</span>
         </label>
         <input id="profile-email" type="email" maxLength={254} autoComplete="email" value={d.email} onChange={(e) => set({ email: e.target.value })} className={input} />
       </div>

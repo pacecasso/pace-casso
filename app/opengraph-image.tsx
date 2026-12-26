@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "PaceCasso — Design runnable routes on the map";
+export const alt = "PaceCasso | Run your art";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -72,7 +72,7 @@ export default function OpenGraphImage() {
             lineHeight: 1.4,
           }}
         >
-          Trace a shape, snap to streets, export GPX for your watch.
+          Give us a picture. We turn it into a run.
         </div>
         <div
           style={{

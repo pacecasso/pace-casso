@@ -10,7 +10,7 @@ export default function ContactPage() {
             Contact
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            For product questions or partnerships:{" "}
+            Questions, ideas, want your logo on here? Say hi:{" "}
             <a
               href="mailto:hello@pacecasso.com"
               className="font-semibold text-pace-blue underline-offset-2 hover:underline"

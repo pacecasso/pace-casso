@@ -138,8 +138,8 @@ export default function StepStrokeEdit({
         if (!payload.ok || !payload.chain?.length) {
           setError(
             payload.reason === "nothing-left"
-              ? "That removed the whole drawing — undo, or draw something."
-              : "Those streets can't take that shape. Undo and try a different line.",
+              ? "That was the whole drawing! Undo, or draw something."
+              : "The streets won't do that one. Undo and try another.",
           );
           return;
         }
@@ -289,7 +289,7 @@ export default function StepStrokeEdit({
     const stroke = strokeFromCanvasPath(path, BOX);
     // a stray tap is not a stroke
     if (stroke.pts.length < 2 || strokeLength(stroke) * draft.scale < 250) {
-      setError("That line is too short to run — draw a longer one.");
+      setError("Too short to run. Draw a longer one.");
       paint();
       return;
     }
@@ -307,8 +307,7 @@ export default function StepStrokeEdit({
           Make it yours
         </h2>
         <p className="font-dm text-[11px] leading-snug text-pace-muted">
-          This is your drawing, on real streets. Delete a line you don&apos;t want, cut one in
-          half, or draw a new one — the route updates as you go.
+          Delete a line, cut one, or draw a new one. The route keeps up.
         </p>
       </div>
 

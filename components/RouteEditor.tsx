@@ -20,9 +20,9 @@ const RouteEditorMap = dynamic(() => import("./RouteEditorMap"), { ssr: false, l
 
 type Tool = "start" | "remove" | "move";
 const TOOLS: { id: Tool; label: string; how: string }[] = [
-  { id: "start", label: "Move the start", how: "Tap the spot on the red line where you want to start." },
-  { id: "remove", label: "Remove a line", how: "Tap the stray line you want gone. Zoom in first if it is small." },
-  { id: "move", label: "Move a line", how: "Tap the red line, then drag the white dot to another street." },
+  { id: "start", label: "Move the start", how: "Tap where you want to start." },
+  { id: "remove", label: "Remove a line", how: "Tap the line you want gone." },
+  { id: "move", label: "Move a line", how: "Tap the line, then drag the white dot." },
 ];
 
 /** the walking way through these spots, or null when it cannot be had */
@@ -42,7 +42,7 @@ async function streets(through: LatLng[]): Promise<LatLng[] | null> {
   return null;
 }
 
-const NO_STREETS = "We could not find the streets for that. Check your connection and try again.";
+const NO_STREETS = "Couldn't find streets for that. Try again?";
 
 export default function RouteEditor({
   points,
@@ -111,18 +111,18 @@ export default function RouteEditor({
     setCut(null);
     setGrab(null);
     const round = tidy(next.map(([a, b]) => [+a.toFixed(6), +b.toFixed(6)]));
-    if (!sameDrawing(points, round)) return setSay("That would take too much of the drawing away, or put it too far off. Nothing was changed.");
+    if (!sameDrawing(points, round)) return setSay("That would wreck the drawing, so we left it alone.");
     setVersions((v) => [...v, round]);
     setSay(text);
   }
 
   function tap(m: number | null) {
-    if (m === null) return setSay("Tap on the red line itself.");
+    if (m === null) return setSay("Tap right on the red line.");
     setSay(null);
     if (tool === "start") {
       const r = moveStart(line, m);
-      if (r.how === "same") return setSay(isLoop(line) ? "It starts there already." : "This route has two ends, so it can only start at one of them. It starts at the one nearer to your tap already.");
-      return add(r.line, r.how === "moved" ? "Done. You start and finish at the green dot now." : "This route has two ends, so it can only start at one of them. You start at the other end now.");
+      if (r.how === "same") return setSay(isLoop(line) ? "It starts there already." : "This route has two ends, and it already starts at the one nearer your tap.");
+      return add(r.line, r.how === "moved" ? "Done. Start and finish at the green dot." : "Done. You start at the other end now.");
     }
     // a loop is worked on from its far side, so the start is never in the way
     const f = facing(line, m);
@@ -141,7 +141,7 @@ export default function RouteEditor({
       if (!found) return setSay(NO_STREETS);
       join = found;
       if (lineLengthMeters([gap[0], ...join, gap[1]]) > cut.at.to - cut.at.from - 10)
-        return setSay("There is no shorter way between the two white dots, so this line has to stay. To put it on another street, use Move a line.");
+        return setSay("That line has to stay, there's no shorter way. Try Move a line.");
     }
     const next = startNear(removeStretch(cut.line, cut.at, join), line[0]);
     add(next, `Gone. The route is ${long(Math.max(0, lineLengthMeters(line) - lineLengthMeters(next)))} shorter.`);
@@ -157,7 +157,7 @@ export default function RouteEditor({
       setGrab(null);
       return setSay(NO_STREETS);
     }
-    add(startNear(pull(grab.line, grab.m, grab.stretch, withoutTip(found, to)), line[0]), "Moved. Not what you wanted? Tap Undo.");
+    add(startNear(pull(grab.line, grab.m, grab.stretch, withoutTip(found, to)), line[0]), "Moved. Don't like it? Tap Undo.");
   }
 
   const undo = () => {
@@ -272,13 +272,13 @@ export default function RouteEditor({
                   type="button"
                   disabled={busy}
                   className="shrink-0 text-left text-xs font-semibold text-pace-blue underline underline-offset-2"
-                  onClick={() => add([...line].reverse(), "You run it the other way round now.")}
+                  onClick={() => add([...line].reverse(), "Flipped. You run it the other way now.")}
                 >
                   Run it the other way round
                 </button>
               ) : null}
             </div>
-            {earns ? <p className="text-xs text-pace-muted">For the reward the logo has to stay whole. Moving the start is fine.</p> : null}
+            {earns ? <p className="text-xs text-pace-muted">Want the reward? Keep the logo whole. Moving the start is fine.</p> : null}
           </>
         )}
       </div>

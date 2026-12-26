@@ -32,7 +32,7 @@ export default function RunTestPage() {
       if (file.size > MAX_BYTES) throw new Error("That file is too big to be a run.");
       const run = parseRun(await file.text());
       if (run.length < 2)
-        throw new Error("We could not find a run in that file. It should be a GPX or TCX file; in Strava use Export GPX, not Export Original.");
+        throw new Error("No run in that file. We need a GPX or TCX. On Strava, pick Export GPX, not Export Original.");
       // let "Checking" show before the work starts
       await new Promise((r) => setTimeout(r, 30));
       setResult({ file: file.name, line: run.map((p) => [p.lat, p.lng]), check: checkRun(RUN_TEST_ROUTE, run) });
@@ -52,12 +52,12 @@ export default function RunTestPage() {
           <h1 className="font-pace-heading text-2xl uppercase tracking-wide text-pace-blue sm:text-3xl">Run check test</h1>
           <p className="mt-2 text-sm leading-relaxed">
             Run <strong>4 laps around Tompkins Square Park</strong>, on the sidewalk around the outside: Avenue A, East
-            10th, Avenue B, East 7th. That is 3.4 km (2.1 miles). Start at any corner and go either way round.
+            10th, Avenue B, East 7th. 3.4 km (2.1 miles). Any corner, either way.
           </p>
           <ol className="ml-4 mt-4 list-decimal space-y-1 text-sm leading-relaxed">
-            <li>Record the run in Strava, or any app that can export a GPX file.</li>
+            <li>Record it in Strava, or anything that exports GPX.</li>
             <li>
-              On strava.com (the website, not the app) open the run, press the <strong>…</strong> menu and choose{" "}
+              Open it on strava.com (not the app), hit <strong>…</strong>{" "}and pick{" "}
               <strong>Export GPX</strong>.
             </li>
             <li>Choose that file here.</li>
@@ -78,7 +78,7 @@ export default function RunTestPage() {
                 if (f) void read(f);
               }}
             />
-            <p className="mt-2 text-xs text-pace-muted">The file is checked on your own device. It is not sent to us or saved.</p>
+            <p className="mt-2 text-xs text-pace-muted">Checked on your device. We never see it.</p>
           </div>
 
           <div role="status" aria-live="polite">

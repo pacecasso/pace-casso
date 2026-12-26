@@ -21,7 +21,7 @@ export default function Error({
           Something went wrong
         </h1>
         <p className="text-sm leading-relaxed text-pace-muted">
-          An unexpected error occurred. You can try again or return home.
+          That one&apos;s on us. Give it another go.
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">

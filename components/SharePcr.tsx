@@ -35,7 +35,7 @@ export default function SharePcr({ run }: { run: SavedRun }) {
       setBlob(made);
       setUrl(URL.createObjectURL(made));
     } catch {
-      setSay("We could not make the picture. Check your connection, close this and try again.");
+      setSay("Couldn't make the picture. Close this and try again.");
     }
   }
 

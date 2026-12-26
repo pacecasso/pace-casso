@@ -275,7 +275,7 @@ function fishRaw(): AreaDesignContour[] {
 }
 
 export const AREA_TEMPLATE_INTRO =
-  "Pick a starter shape to skip tracing — ordered simple → elaborate. Each one's been test-snapped against the current city's streets so you know it'll work.";
+  "Not feeling artistic? Start with one of these.";
 
 /**
  * Curated starter shapes, simple → elaborate. The `complexity` tag drives
@@ -286,7 +286,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "stadium",
     title: "Loop",
-    blurb: "Smooth oval — easiest to snap cleanly across any grid.",
+    blurb: "The easy one.",
     contour: stadiumOvalRaw(),
     complexity: "simple",
     icon: "⭕",
@@ -294,7 +294,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "heart",
     title: "Heart",
-    blurb: "Classic loop; reads well when snapped to long blocks.",
+    blurb: "A classic loop.",
     contour: heartRaw(),
     complexity: "simple",
     icon: "❤️",
@@ -302,7 +302,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "teardrop",
     title: "Teardrop",
-    blurb: "One point, one curve — compact and forgiving to snap.",
+    blurb: "One point, one curve.",
     contour: teardropRaw(),
     complexity: "simple",
     icon: "💧",
@@ -310,7 +310,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "crescent",
     title: "Crescent moon",
-    blurb: "Two sweeping arcs meeting at sharp tips — dramatic and clean.",
+    blurb: "Two big curves, two sharp tips.",
     contour: crescentRaw(),
     complexity: "medium",
     icon: "🌙",
@@ -318,7 +318,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "arrow",
     title: "Arrow",
-    blurb: "Straight shaft + triangular head — crisp and readable.",
+    blurb: "Straight and to the point.",
     contour: arrowRightRaw(),
     complexity: "simple",
     icon: "➡️",
@@ -326,7 +326,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "house",
     title: "Little house",
-    blurb: "Square body + triangle roof. A kids'-drawing classic.",
+    blurb: "Just like you drew it as a kid.",
     contour: houseRaw(),
     complexity: "medium",
     icon: "🏠",
@@ -334,7 +334,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "block-r",
     title: "Letter R",
-    blurb: "Stem, bowl, and leg — a flex for your first letter run.",
+    blurb: "A good first letter.",
     contour: blockRRaw(),
     complexity: "medium",
     icon: "R",
@@ -342,7 +342,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "block-m",
     title: "Letter M",
-    blurb: "Verticals and a deep V — lots of corners for street turns.",
+    blurb: "Lots of corners.",
     contour: blockMRaw(),
     complexity: "medium",
     icon: "M",
@@ -350,7 +350,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "star",
     title: "Five-point star",
-    blurb: "Sharp points; snaps best when stretched across many blocks.",
+    blurb: "Go big with this one.",
     contour: fivePointStarRaw(),
     complexity: "medium",
     icon: "⭐",
@@ -358,7 +358,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "fish",
     title: "Fish",
-    blurb: "Teardrop body + forked tail; needs a wide, open neighborhood.",
+    blurb: "Needs room to swim.",
     contour: fishRaw(),
     complexity: "elaborate",
     icon: "🐟",
@@ -366,7 +366,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "zig-avenue",
     title: "Zig avenue",
-    blurb: "Alternating diagonals that ride the grid like switchbacks.",
+    blurb: "Zig, zag, repeat.",
     contour: zigZGridRaw(),
     complexity: "elaborate",
     icon: "⚡",
@@ -374,7 +374,7 @@ export const AREA_DESIGN_TEMPLATES: AreaDesignTemplate[] = [
   {
     id: "bolt",
     title: "Lightning",
-    blurb: "Sharp turns — punchy and angular when snapped.",
+    blurb: "Fast and sharp.",
     contour: lightningRaw(),
     complexity: "elaborate",
     icon: "🌩️",

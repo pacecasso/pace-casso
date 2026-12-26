@@ -200,75 +200,26 @@ type Sketch = {
 };
 
 /**
- * What the results are, from the labels actually shown: the Oct 31 blind
- * test read "the shorter one is for a run you can finish in a morning"
- * above a pick and an "Another take" that was LONGER than the pick.
+ * One line above the results (Ralph, Dec 26: short and human, no paragraphs).
+ * What a single card is ("Picture only", "Just GAS") stands on that card.
  */
 function resultsIntro(routes: Route[], goal: Goal | null = null, asked = ""): string {
-  const count = COUNT_TEXT[routes.length - 1] ?? `${routes.length} versions`;
-  const parts = [`${count}, each one continuous run on real streets.`];
-  if (goal === "distance") {
+  const parts = [routes.length > 1 ? `${COUNT_TEXT[routes.length - 1] ?? `${routes.length} versions`}, all runnable.` : "Here's your route."];
+  if (goal === "distance") parts.push(`As close to ${asked} as the streets allow.`);
+  if (routes.length > 1) {
+    const ranked = rankDrawRoutes(routes);
+    const starIsBest = goal || !routesScored(routes) || ranked.find((r) => r.rank === 0)?.index === pickIndex(ranked);
     parts.push(
-      routes.length > 1
-        ? `You asked for ${asked}, so each is fitted as close to that as the streets allow; ★ is the one that looks most like your picture.`
-        : `You asked for ${asked}, so it is fitted as close to that as the streets allow.`,
+      starIsBest
+        ? "★ looks most like your picture."
+        : `★ is our pick under ${formatDistance(RUNNABLE_KM, "km")}. "Best match" looks a bit closer but it's a much longer run.`,
     );
-    if (routes.some((r) => r.label === "mark")) parts.push('"Picture only" is your picture without its words.');
-    const alone = routes.find((r) => r.label === "letters" && r.text);
-    if (alone) parts.push(`One is just "${alone.text}" in large letters.`);
-    parts.push("A drawing usually looks more like the picture with more distance: draw it again with Best quality to see it at the length that suits it.");
-    return parts.join(" ");
   }
-  if (goal === "best") {
-    if (routes.length > 1) {
-      parts.push(
-        "You asked for best quality: ★ is the one that looks most like your picture, whatever its length. The others are your drawing at other sizes; sort by distance to see the shorter runs.",
-      );
-    }
-    if (routes.some((r) => r.label === "mark")) parts.push('"Picture only" is your picture without its words, which makes a shorter run.');
-    const alone = routes.find((r) => r.label === "letters" && r.text);
-    if (alone) parts.push(`A whole name needs a long run, so one shorter version is just "${alone.text}" in large letters.`);
-    return parts.join(" ");
+  if (goal === "distance") parts.push("Want it sharper? Try Best quality.");
+  else if (routesScored(routes) && routes.every((r) => r.km > RUNNABLE_KM)) {
+    // Nov 24 blind review: a 54 km star and nothing said about why there was no short one
+    parts.push("Too long? Fewer lines or a shorter name makes a shorter run.");
   }
-  if (routesScored(routes)) {
-    // since Nov 9: every size the engine fitted, ranked by its match score
-    if (routes.length > 1) {
-      const ranked = rankDrawRoutes(routes);
-      const starIsBest = ranked.find((r) => r.rank === 0)?.index === pickIndex(ranked);
-      parts.push(
-        starIsBest
-          ? "They are your drawing at different sizes: ★ is the one that looks most like your picture, and you can sort them by best match or by distance."
-          : `They are your drawing at different sizes: ★ is our pick, the best match you can run in one go (under ${formatDistance(RUNNABLE_KM, "km")}). "Best match" looks a little more like your picture but is a much longer run. You can sort them by best match or by distance.`,
-      );
-    }
-    if (routes.some((r) => r.label === "mark")) {
-      parts.push('"Picture only" is your picture without its words, which makes a shorter run.');
-    }
-    const lettered = routes.find((r) => r.label === "initials" && r.text);
-    if (lettered) {
-      parts.push(`A whole name needs a long run, so one shorter version has your picture with "${lettered.text}" under it.`);
-    }
-    const alone = routes.find((r) => r.label === "letters" && r.text);
-    if (alone) {
-      parts.push(
-        lettered
-          ? `Another is just "${alone.text}" in large letters.`
-          : `A whole name needs a long run, so one shorter version is just "${alone.text}" in large letters.`,
-      );
-    }
-    if (routes.every((r) => r.km > RUNNABLE_KM)) {
-      // Nov 24 blind review: a 54 km star and nothing said about why there was no short one
-      parts.push(
-        `We could not make a version under ${formatDistance(RUNNABLE_KM, "km")} that still reads: this drawing needs the longer distance. A drawing with fewer lines or a shorter name makes a shorter run.`,
-      );
-    }
-    return parts.join(" ");
-  }
-  if (routes.length > 1) parts.push("Our pick ★ is the one we think looks most like your picture.");
-  if (routes.some((r) => r.label === "short")) {
-    parts.push(`"${LABEL_TEXT.short}" is a shorter run; for a logo with words it is the picture on its own.`);
-  }
-  if (routes.some((r) => r.label === "alt")) parts.push("Another take is the same drawing at a different size.");
   return parts.join(" ");
 }
 
@@ -407,7 +358,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
   const poll = useCallback(async (id: string) => {
     const res = await fetch(`/api/draw-job?id=${id}`, { cache: "no-store" });
     if (!res.ok) {
-      setError(res.status === 404 ? "That drawing was not found." : "Could not check on your drawing.");
+      setError(res.status === 404 ? "Couldn't find that drawing." : "Couldn't check on your drawing.");
       return true;
     }
     const s = (await res.json()) as Status;
@@ -447,11 +398,11 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
     // stays well under the API's size limit even when the original file is not
     const imageBase64 = editorRef.current?.toDataUrl();
     if (!imageBase64) {
-      setError("Your picture is still loading - try again in a moment.");
+      setError("Still loading your picture. Try again in a sec.");
       return;
     }
     if (imageBase64.length > MAX_IMAGE_B64) {
-      setError("That picture is too detailed to upload - try a simpler one.");
+      setError("That picture is too detailed. Try a simpler one.");
       return;
     }
     setBusy(true);
@@ -512,7 +463,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
             ) : null}
             <div className="text-sm">
               <p className="font-semibold">Your picture</p>
-              {status?.subject ? <p className="text-pace-muted">We read it as: {status.subject}</p> : null}
+              {status?.subject ? <p className="text-pace-muted">Looks like: {status.subject}</p> : null}
             </div>
           </div>
         ) : null}
@@ -522,19 +473,18 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           <div className="mt-5 rounded-xl border border-pace-line bg-pace-white p-5">
             <p className="font-bebas text-lg tracking-[0.08em]">
               {status.away
-                ? "Our drawing computer is switched off right now"
+                ? "Our drawing computer is taking a nap"
                 : status.status === "queued"
-                  ? "In line - waiting for the next free slot"
+                  ? "You're in line"
                   : "Fitting your drawing onto the streets"}
             </p>
             {status.away ? (
               <p className="mt-2 text-sm font-semibold leading-relaxed">
-                Your drawing is safe in line and starts as soon as the computer is back. Bookmark this page and look again later.
+                Your spot is saved. Bookmark this page and check back later.
               </p>
             ) : null}
             <p className="mt-2 text-sm leading-relaxed text-pace-muted">
-              We try hundreds of places, sizes and angles across Manhattan, Brooklyn and Queens and keep the
-              ones that still look like your picture. This usually takes a minute or two ({mins} min so far). You can close this page{status.mailed ? "; we will email you the link when it is done." : " and come back to this link later."}
+              Finding the best streets for it. Give us a minute or two ({mins} min so far). You can close this page{status.mailed ? ". We'll email you when it's done." : " and come back to this link."}
             </p>
             <WaitBar
               since={status.createdAt}
@@ -548,7 +498,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           <div className="mt-5 rounded-xl border border-pace-line bg-pace-white p-5">
             <p className="font-bebas text-lg tracking-[0.08em]">No route this time</p>
             <p className="mt-2 text-sm text-pace-muted">
-              We could not fit this picture onto the streets. Bold shapes with a clear outline work best.
+              The streets said no to this one. Try something bolder and simpler.
             </p>
             <a href="/draw" className="pace-btn-primary mt-4 inline-block px-6 py-2 text-xs">
               Try another picture
@@ -559,7 +509,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           <>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
               {resultsIntro(routes, status.goal ?? null, status.targetKm ? formatDistance(status.targetKm, profile.unit) : "")}
-              {status.note ? ` ${withMiles(status.note)}` : ""} Load the GPX into Strava, Garmin or your watch.
+              {status.note ? ` ${withMiles(status.note)}` : ""}
             </p>
             {routes.length > 1 ? (
               <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Sort the versions">
@@ -707,19 +657,18 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                     {saved?.index === index ? (
                       <p role="status" className="border-t border-pace-line bg-pace-warm px-4 py-3 text-xs leading-relaxed text-pace-ink">
                         {saved.kind === "shared" ? (
-                          <span className="font-semibold">Your picture is shared.</span>
+                          <span className="font-semibold">Shared!</span>
                         ) : (
                           <>
                             <span className="font-semibold">Downloading {saved.name}</span> -{" "}
                             {saved.phone
-                              ? "if your phone asks, tap Download. Then tap the finished download and pick your running app, or find the file in the Downloads folder of your Files app."
-                              : "look in your Downloads folder."}
+                              ? "tap it when it's done and pick your running app."
+                              : "it's in your Downloads."}
                           </>
                         )}{" "}
                         {saved.kind === "gpx" ? (
                           <>
-                            Every turn is marked in the file. To follow it on a run, import it as a route in Strava
-                            (website: My Routes, Create New Route, then upload) or into any app that speaks directions.{" "}
+                            Now add it to your running app. In Strava: strava.com, My Routes, Create New Route, upload.{" "}
                             <button
                               type="button"
                               onClick={() =>
@@ -727,20 +676,20 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                               }
                               className="pace-tap font-semibold text-pace-blue underline"
                             >
-                              Garmin watch? Get the course file with turn alerts
+                              Got a Garmin? Get this one instead
                             </button>
                             .
                           </>
                         ) : saved.kind === "tcx" ? (
-                          "In Garmin Connect choose Training, Courses, Import and pick this file, then send the course to your watch. It alerts you at every turn."
+                          "In Garmin Connect: Training, Courses, Import. Then send it to your watch."
                         ) : saved.kind === "picture" ? (
-                          "It is a square picture of your logo beside its route, ready to post."
+                          "Go show it off."
                         ) : (
                           ""
                         )}
                         {saved.kind === "shared" || saved.phone
                           ? ""
-                          : " If no file arrives, your browser is asking whether this page may download more than one file: look for a prompt by the address bar and allow it."}
+                          : " No file? Your browser may be asking for permission, up by the address bar."}
                       </p>
                     ) : null}
                   </div>
@@ -773,14 +722,10 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
         Draw my logo
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        <strong className="font-semibold text-pace-ink">New York City only for now.</strong> Upload a logo or a
-        picture. We turn it into a running route that draws it across New York City streets, and
-        give you up to five versions to choose from. You choose what matters more: the best-looking route at
-        whatever length it needs, or a distance of your own. Bold shapes with a clear outline work best.
+        <strong className="font-semibold text-pace-ink">New York City only for now.</strong>{" "}Upload a picture and we&apos;ll turn it into a run. Bold and simple works best.
       </p>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        We search Manhattan, Brooklyn and Queens for the streets that fit your shape best, so your route may land
-        in Brooklyn or Queens.
+        It could land in Manhattan, Brooklyn or Queens, wherever it looks best.
       </p>
       <div className="mt-6 flex flex-col gap-5 rounded-xl border border-pace-line bg-pace-white p-5">
         <div className="text-sm font-semibold">
@@ -810,26 +755,24 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
             <WaitBar since={sketch.since ?? Date.now()} expectSec={SKETCH_SEC} steps={SKETCH_STEPS} waiting={sketch.inLine} />
             {sketch.away ? (
               <p className="mt-2 text-sm font-semibold">
-                Our drawing computer is switched off right now, so this will not finish until it is back. Please try again later.
+                Our drawing computer is taking a nap. Try again later.
               </p>
             ) : (
-              <p className="mt-2 text-sm text-pace-muted">This usually takes under a minute. Keep this page open.</p>
+              <p className="mt-2 text-sm text-pace-muted">Under a minute, usually. Stay on this page.</p>
             )}
           </div>
         ) : null}
         {file && editorFile ? (
           <div>
-            <p className="text-sm font-semibold">This is what we will draw - touch it up first</p>
+            <p className="text-sm font-semibold">Here&apos;s what we&apos;ll draw</p>
             <p className="mt-1 mb-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
               {sketch?.state === "ready"
-                ? "We turned your picture into a simple line drawing; every line becomes streets. Erase lines you do not want, and use the pen to add or fix one. Blue lines are your words."
-                : "Erase anything you do not want on the streets, like small text or tiny details. Use the pen to close gaps or thicken thin lines. Bold, simple shapes read best."}
+                ? "Every line becomes streets. Erase what you don't want, draw what's missing. Blue is your words."
+                : "Erase the small stuff and close any gaps. Bold and simple works best."}
             </p>
             {sketch?.state === "ready" && sketch.left ? (
               <p className="mb-3 max-w-2xl rounded-lg border border-pace-line bg-pace-warm px-3 py-2 text-sm leading-relaxed text-pace-ink">
-                <span className="font-semibold">Left out: &quot;{sketch.left}&quot;.</span> Words are drawn as one row of
-                big block capitals, at most 12 letters, because small print and long names cannot be read at street
-                size. The blue lines are the words we kept.
+                <span className="font-semibold">Left out: &quot;{sketch.left}&quot;.</span>{" "}Streets only have room for 12 big letters.
               </p>
             ) : null}
             {sketch?.state === "ready" ? (
@@ -848,14 +791,14 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                   {/* Nov 24 review 6: it said 'We read "TORNION"' after the customer typed it, and showed
                       "LANYON BOWDLER" in the box over a drawing that says LANYON with no word on why */}
                   {!sketch.words
-                    ? "We found no name on your picture. Type one and we will letter it under the drawing."
+                    ? "Type it and we'll put it under the drawing."
                     : typed && plainName(sketch.words) === typed
-                      ? `The drawing now uses the name you typed, "${sketch.words}". To change it again, type another.`
-                      : `We read "${sketch.words}" off your picture. If that is wrong, or you would rather have another word, type it here.`}{" "}
+                      ? `Now using "${sketch.words}".`
+                      : `We read "${sketch.words}". Wrong? Fix it here.`}{" "}
                   {sketch.words && plainName(sketch.words).length > NAME_ROW
-                    ? `Only ${NAME_ROW} letters fit on the row, so the drawing shows just the first part of it: the blue lines are what will be drawn. To have a different word, type that word alone.`
-                    : `Up to ${NAME_ROW} letters fit on the row, and a short name makes a shorter run.`}{" "}
-                  Redrawing starts the touch-up over.
+                    ? `Only ${NAME_ROW} letters fit, so you'll get the first part.`
+                    : `Up to ${NAME_ROW} letters. Short name, shorter run.`}{" "}
+                  This starts your edits over.
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <input
@@ -878,17 +821,16 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 </div>
                 {typed && plainName(sketch.words ?? "") !== typed ? (
                   <p className="mt-2 text-sm text-red-700">
-                    We could not change the name just now - the drawing still shows what we read. Use the eraser and
-                    pen instead, or try again in a few minutes.
+                    Couldn&apos;t change the name. Try again in a few minutes, or fix it with the pen.
                   </p>
                 ) : null}
               </form>
             ) : null}
             {drawings.length > 1 ? (
               <div className="mb-4">
-                <p className="text-sm font-semibold">We made {drawings.length === 2 ? "two" : drawings.length} drawings - pick the one that looks more like your picture</p>
+                <p className="text-sm font-semibold">Pick your favorite</p>
                 <p className="mt-1 max-w-2xl text-sm leading-relaxed text-pace-muted">
-                  You can still touch up the one you pick. Switching starts the touch-up over.
+                  You can still edit it. Switching starts your edits over.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-3" role="group" aria-label="Choose a drawing">
                   {drawings.map((d, i) => (
@@ -923,8 +865,8 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {(
               [
-                ["best", "Best quality", "The route that looks most like your picture, at whatever length that takes. Often 20 km (12 mi) or more; a name can need 40 km (25 mi)."],
-                ["distance", "A specific distance", "A route close to the distance you choose. The shorter it is, the less detail the streets can show."],
+                ["best", "Best quality", "Looks the most like your picture. Often 20 km (12 mi) or more, and names can hit 40 km (25 mi)."],
+                ["distance", "A specific distance", "You pick how far. Shorter means less detail."],
               ] as const
             ).map(([value, title, text]) => (
               <label
@@ -980,7 +922,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           {mail ? (
             <div>
               <label htmlFor="draw-email" className="text-sm font-semibold">
-                Email me when it is ready <span className="font-normal text-pace-muted">(optional)</span>
+                Email me when it&apos;s ready <span className="font-normal text-pace-muted">(optional)</span>
               </label>
               <input
                 id="draw-email"
@@ -992,12 +934,11 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 onChange={(e) => setEmail(e.target.value)}
                 className="mt-2 block w-full max-w-xs rounded border border-pace-line bg-pace-white px-3 py-2 text-base"
               />
-              <p className="mt-1 text-xs text-pace-muted">One message with the link, then we forget the address.</p>
+              <p className="mt-1 text-xs text-pace-muted">One email, then we forget your address.</p>
             </div>
           ) : (
             <p className="text-sm text-pace-muted">
-              <strong className="text-pace-ink">Email me when it is ready:</strong> coming soon. For now, keep this page open or
-              come back to its link.
+              <strong className="text-pace-ink">Email me when it&apos;s ready:</strong>{" "}coming soon.
             </p>
           )}
           <button
@@ -1010,7 +951,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           </button>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
           <p className="text-xs text-pace-muted">
-            We keep a copy of your picture to improve the drawings. It is not shown to anyone.{" "}
+            We keep a copy of your picture to get better at this. Nobody else sees it.{" "}
             <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
               Privacy
             </Link>

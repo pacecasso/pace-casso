@@ -400,8 +400,7 @@ export default function StepTapRoute({
               Draw your route
             </span>
             <span className="font-dm text-[11px] leading-snug text-pace-muted">
-              Tap the map to add points. Each new leg follows walkable streets
-              from your last point.
+              Tap the map. We follow the streets.
             </span>
           </div>
           {/* a phone shows this panel above the map: with the tips open it left a
@@ -418,16 +417,14 @@ export default function StepTapRoute({
             className={`mt-3 space-y-1.5 font-dm text-[12px] leading-snug text-pace-ink/80 lg:block ${tipsOpen ? "" : "hidden"}`}
           >
             <li>
-              <strong className="text-pace-ink">Drag a point</strong> to move it.{" "}
-              <strong className="text-pace-ink">Drag the line</strong> to bend it.
+              <strong className="text-pace-ink">Drag a point</strong>{" "}to move it.{" "}
+              <strong className="text-pace-ink">Drag the line</strong>{" "}to bend it.
             </li>
             <li>
-              <strong className="text-pace-ink">Right-click</strong> (long-press
-              on a phone) a point or the line for more options.
+              <strong className="text-pace-ink">Right-click</strong>{" "}(long-press on a phone) for more.
             </li>
             <li>
-              Switch to the <strong className="text-pace-ink">ruler</strong> at
-              the top of the map, or hold Ctrl while you tap, for a straight line.
+              <strong className="text-pace-ink">Ruler</strong>{" "}(or Ctrl) for a straight line.
             </li>
             <li>
               Tap the <span className="font-semibold text-green-700">green start</span>{" "}
@@ -436,9 +433,7 @@ export default function StepTapRoute({
           </ul>
           {fallbackCount > 0 ? (
             <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 font-dm text-[11px] text-amber-900">
-              {fallbackCount} leg{fallbackCount === 1 ? "" : "s"} couldn&apos;t
-              find streets and {fallbackCount === 1 ? "is" : "are"} drawn straight
-              (amber dashes). Move the nearby points onto a street.
+              {fallbackCount} leg{fallbackCount === 1 ? "" : "s"} missed the streets (amber dashes). Move the points nearby onto a street.
             </p>
           ) : null}
           <p className="mt-3 hidden font-dm text-[10px] text-pace-muted lg:block">

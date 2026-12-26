@@ -9,8 +9,8 @@ export async function readRunFile(file: File): Promise<RunPoint[]> {
   if (file.size > MAX_BYTES) throw new Error("That file is too big to be a run.");
   const run = parseRun(await file.text());
   if (run.length < 2)
-    throw new Error("We could not find a run in that file. It should be a GPX or TCX file; in Strava use Export GPX, not Export Original.");
-  if (run.length > MAX_POINTS) throw new Error("That recording is too long for us to check. Export just the run on this route.");
+    throw new Error("No run in that file. We need a GPX or TCX. On Strava, pick Export GPX, not Export Original.");
+  if (run.length > MAX_POINTS) throw new Error("That recording is too long. Export just this run.");
   return run;
 }
 

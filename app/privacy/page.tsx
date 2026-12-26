@@ -11,30 +11,30 @@ export default function PrivacyPage() {
             Privacy
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            PaceCasso is still small and in testing. This page says in plain words what we keep today; a full privacy policy will follow.
+            We&apos;re small and still testing. Here&apos;s what we keep, in plain words. A full policy will follow.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Draw My Logo.</strong> The picture you upload is sent to us, because our computer draws the routes. We keep a copy of it on that computer to improve the drawings, for now without an end date. We do not publish it. The results page can be opened by anyone who has its link, for 60 days. To have a picture removed, email <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">hello@pacecasso.com</a>.
+            <strong className="text-pace-ink">Draw My Logo.</strong>{" "}Your picture goes to our computer, which draws the route. We keep a copy to get better at it, with no end date for now, and never publish it. Anyone with the link can open your results page, for 60 days. Want a picture gone? Email <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">hello@pacecasso.com</a>.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Sketching on the map.</strong> Your sketch is saved in your browser. To place it on streets, its shape is sent to our server and to Mapbox, which does the street directions. If you use a photo there, or ask for placement ideas, the picture may also be sent to an AI service to look at it.
+            <strong className="text-pace-ink">Sketching on the map.</strong>{" "}Your sketch stays in your browser. Its shape goes to our server and to Mapbox, for street directions. Photos and placement ideas may also go to an AI service.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Rewards.</strong> The run you send in is checked on our server and then forgotten. We keep scrambled fingerprints of the run (made from its start and finish, and from some of its points on the brand&apos;s route) and of your email address, so that nobody can claim twice. We do not keep the address itself or the recording.
+            <strong className="text-pace-ink">Rewards.</strong>{" "}We check your run, then forget it. We keep scrambled fingerprints of the run (its start, finish and some points on the route) and of your email, so nobody claims twice. Not the recording, not the address.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Profiles.</strong> We keep what you type in: your name and, if you add them, your picture, email address and home city. For each run you add we keep which route it was, the date, distance and time, and any reward code. We also keep the routes you save from your own drawings. We do not keep the recording. One cookie keeps you signed in. Your face, fingerprint and PIN never leave your device; we only get a key that proves it is you.
+            <strong className="text-pace-ink">Profiles.</strong>{" "}We keep your name and, if you add them, your picture, email and city. For each run: the route, date, distance, time and any reward code, but not the recording. Also the drawings you save. One cookie keeps you signed in. Your face, fingerprint and PIN never leave your device. We only get a key that proves it&apos;s you.
           </p>
           {mailOn() ? (
             <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-              <strong className="text-pace-ink">Email.</strong> If you ask for a message when a drawing is ready, we use your address for that one message and then remove it from the drawing. The address in your profile is only used to send you a link back in when you ask for one. We do not send advertising. Our email, both ways, goes through a company called Resend, which keeps its own record of messages for a while.
+              <strong className="text-pace-ink">Email.</strong>{" "}Ask us to email you when a drawing is ready and we send that one message, then remove your address from the drawing. Your profile address is only for sending you a link back in when you ask. No ads. Our email, both ways, goes through a company called Resend, which keeps its own record for a while.
             </p>
           ) : null}
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">What others can see.</strong> Nothing on your profile, unless you make your PCRs public. Then anyone can see your name, picture, home city, and the routes you ran with their dates and distances. Your email, your codes and your times are never shown. You can hide single runs or make everything private again at any time.
+            <strong className="text-pace-ink">What others can see.</strong>{" "}Nothing, unless you go public. Then: your name, picture, city, and the routes you ran with dates and distances. Never your email, codes or times. Hide a run or go private again any time.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            Delete my profile, on your profile page, removes all of this except the scrambled fingerprints that stop a run from being used twice for a reward.
+            Hit Delete my profile and your profile, runs and codes are gone. Only the scrambled fingerprints stay, so a run can&apos;t be used twice. Pictures you uploaded to draw are separate: email us and we&apos;ll remove them.
           </p>
         </div>
       </main>

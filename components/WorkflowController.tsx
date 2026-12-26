@@ -558,21 +558,13 @@ export default function WorkflowController() {
                 </p>
                 <ul className="mt-2 space-y-1.5 pl-4 text-xs leading-relaxed text-pace-muted [list-style-type:disc]">
                   <li>
-                    Pick a city preset, then choose{" "}
-                    <strong className="text-pace-ink">trace a photo</strong> or{" "}
-                    <strong className="text-pace-ink">draw freehand</strong> on
-                    the map.
+                    Pick a city and draw on the map.
                   </li>
                   <li>
-                    We snap your shape to runnable streets—you can refine
-                    waypoints before you export.
+                    We put it on real streets. Tweak it if you like.
                   </li>
                   <li>
-                    Progress saves in{" "}
-                    <strong className="text-pace-ink">this browser</strong> until
-                    you use{" "}
-                    <strong className="text-pace-ink">START OVER</strong> in the
-                    header.
+                    It saves as you go, in this browser.
                   </li>
                 </ul>
                 <p className="mt-3 text-xs text-pace-muted">
@@ -582,7 +574,7 @@ export default function WorkflowController() {
                   >
                     Help
                   </Link>{" "}
-                  covers exporting to your watch and common questions.
+                  is here if you get stuck.
                 </p>
               </div>
               <button

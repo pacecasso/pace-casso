@@ -222,7 +222,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
       </div>
       <div className="flex items-center justify-center rounded-lg border border-pace-line bg-pace-warm p-2">
         {loadError ? (
-          <p className="p-6 text-sm text-red-700">Could not open that picture - try a PNG or JPG.</p>
+          <p className="p-6 text-sm text-red-700">Couldn&apos;t open that picture. Try a PNG or JPG.</p>
         ) : (
           <canvas
             ref={canvasRef}

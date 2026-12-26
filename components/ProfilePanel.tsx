@@ -24,7 +24,7 @@ type Me = {
 };
 type Say = { ok: boolean; text: string } | null;
 
-const LOST = "We could not reach the site. Check your connection and try again.";
+const LOST = "Couldn't connect. Try again?";
 
 async function ask<T>(body: Record<string, unknown>): Promise<T> {
   const res = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -36,7 +36,7 @@ async function ask<T>(body: Record<string, unknown>): Promise<T> {
 /** what a passkey prompt that was closed or failed means to the person */
 function passkeyError(e: unknown): string {
   const name = e instanceof Error ? e.name : "";
-  if (name === "NotAllowedError" || name === "AbortError") return "Nothing happened: the prompt was closed or timed out. You can try again.";
+  if (name === "NotAllowedError" || name === "AbortError") return "That got closed or timed out. Try again?";
   if (name === "InvalidStateError") return "This device is already set up.";
   return e instanceof Error ? e.message : LOST;
 }
@@ -58,7 +58,7 @@ function PrivateLink({ link, forWhom }: { link: string; forWhom: string }) {
   return (
     <div className="mt-3 rounded border-l-2 border-pace-yellow bg-pace-warm px-3 py-3 text-sm">
       <p>
-        <strong>{forWhom}</strong> To try it yourself, use a private (incognito) window. It works for 7 days. Anyone who has it can open the profile, so send it to one person only.
+        <strong>{forWhom}</strong>{" "}Good for 7 days. Anyone with it can get in, so only send it to one person.
       </p>
       <p className="mt-2 select-all break-all font-mono text-xs">{link}</p>
       <button
@@ -149,7 +149,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       const { startRegistration } = await import("@simplewebauthn/browser");
       const optionsJSON = await ask<Parameters<typeof startRegistration>[0]["optionsJSON"]>({ do: "add-passkey-options" });
       await ask({ do: "add-passkey", reply: await startRegistration({ optionsJSON }) });
-      return "Done. Next time you can sign in with your face, finger or PIN.";
+      return "Done. Next time, sign in with your face, finger or PIN.";
     }, passkeyError);
 
   const signIn = () =>
@@ -167,21 +167,21 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       setFriendLink(null);
       setLeaving(null);
       return how === "delete"
-        ? "Your profile and its runs are gone."
+        ? "All gone."
         : how === "sign-out"
-          ? "You are signed out."
-          : "Every other phone and computer is signed out, and your old private link no longer works.";
+          ? "You're signed out."
+          : "Everything else is signed out, and your old private link is dead.";
     });
 
   const addRun = async () => {
-    if (!routeId) throw new Error("Pick the route you ran first.");
+    if (!routeId) throw new Error("Which route did you run?");
     if (!file) throw new Error("Choose your run file first.");
     const r = await ask<AddRunResult>({ do: "add-run", routeId, points: packRun(await readRunFile(file)) });
     if (r.status === "failed") throw new Error(r.check.problems.map((p) => runProblemText(p, r.check)).join(" "));
-    if (r.status === "run-used") throw new Error("This run is already on someone else's profile. Send in one you ran yourself.");
+    if (r.status === "run-used") throw new Error("Someone already used this run. Send in your own!");
     if (r.status === "full") throw new Error("Your profile is full.");
     setFile(null);
-    return r.status === "already" ? "This run was on your profile already." : "You ran it. It is one of your PCRs now.";
+    return r.status === "already" ? "You already have this one." : "You ran it! New PCR.";
   };
 
   const status = (
@@ -218,15 +218,14 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
     <Box title={`Open ${opening.name}'s profile?`}>
       <p className="mt-2 text-sm">
         {opening.mine
-          ? "This is your own profile, and you are signed in already."
+          ? "That's you. You're already in."
           : me.user
-            ? `You are signed in as ${me.user.name}. Opening this one signs you out of that.`
-            : "Someone sent you this private link. It signs you in on this device."}
+            ? `You're ${me.user.name} right now. Opening this signs you out.`
+            : "This is your private link. It signs you in here."}
       </p>
       {risky ? (
         <p className="mt-3 rounded border-l-2 border-red-600 bg-pace-warm px-3 py-2 text-sm">
-          <strong>You could lose your own profile.</strong> You have not added Face ID, a fingerprint or a PIN to it, so there may be no way
-          back. Press No thanks and add one first, or open this link in a private (incognito) window.
+          <strong>You could lose your own profile.</strong>{" "}It has no Face ID, fingerprint or PIN yet. Press No thanks and add one first.
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -240,7 +239,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
               setOpening(null);
               setMyLink(null);
               setFriendLink(null);
-              return "You are in. Add Face ID, a fingerprint or your PIN below, so you can always get back.";
+              return "You're in! Add Face ID, a fingerprint or a PIN below so you don't get locked out.";
             })
           }
         >
@@ -257,10 +256,10 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
     return (
       <>
         <h1 className={heading}>My profile</h1>
-        <p className="mt-3 text-sm leading-relaxed">Keep your PCRs in one place. A PCR is a PaceCasso route you ran: a brand&apos;s logo, one from the gallery, or your own drawing. No password.</p>
+        <p className="mt-3 text-sm leading-relaxed">All your PCRs (PaceCasso routes you ran) in one place. No password.</p>
         {status}
         {openBox}
-        {saving ? <p className="mt-4 text-sm font-semibold">Make a profile or sign in, and we will save your route to it.</p> : null}
+        {saving ? <p className="mt-4 text-sm font-semibold">Make a profile or sign in to save your route.</p> : null}
         <Box title="Make a profile">
           <ProfileForm
             start={{ name: "", email: "", city: "" }}
@@ -273,13 +272,13 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                 const { photo, ...rest } = d;
                 await ask({ do: "create", ...rest });
                 if (photo) await ask({ do: "update", ...d });
-                return "Your profile is ready. Add Face ID, a fingerprint or your PIN below, so you can always get back.";
+                return "You're in! Add Face ID, a fingerprint or a PIN below so you don't get locked out.";
               })
             }
           />
         </Box>
         <Box title="I already have one">
-          <p className="mt-2 text-sm">Use the face, finger or PIN you set up. If you were sent a private link, open that instead.</p>
+          <p className="mt-2 text-sm">Use your face, finger or PIN. Got a private link? Open that.</p>
           <button type="button" disabled={busy} className={`${ghost} mt-3`} onClick={() => void signIn()}>
             Sign in
           </button>
@@ -289,11 +288,11 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
               onSubmit={submit(async () => {
                 await ask({ do: "mail-link", email: mailTo });
                 setMailTo("");
-                return "If a profile has that address, a link is on its way. It works for one hour. Look in your spam folder too.";
+                return "If we know that address, a link is on its way. It lasts an hour. Check spam too.";
               })}
             >
               <label htmlFor="mail-link" className="block text-sm">
-                New phone, or that does not work? Get a link by email, if you put your address in your profile.
+                New phone? Get a link by email, if you gave us your address.
               </label>
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <input
@@ -382,7 +381,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
 
       {saving ? (
         <Box title="Save this route">
-          <p className="mt-2 text-sm">Keep the route you drew here. After you run it, send in the recording and it becomes a PCR.</p>
+          <p className="mt-2 text-sm">Save it now, run it later.</p>
           <form
             className="mt-3"
             onSubmit={submit(async () => {
@@ -391,11 +390,11 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
               setSaving(null);
               setSaveTitle("");
               window.history.replaceState(null, "", window.location.pathname);
-              return "Saved. You find it under Routes to run.";
+              return "Saved. It's under Routes to run.";
             })}
           >
             <label htmlFor="save-title" className="block text-xs font-semibold">
-              What is it called?
+              What&apos;s it called?
             </label>
             <input id="save-title" required maxLength={40} autoComplete="off" placeholder="My logo" value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} className={input} />
             <div className="mt-3 flex gap-3">
@@ -411,7 +410,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       ) : null}
 
       <Box title="My PCRs">
-        <p className="mt-1 text-xs text-pace-muted">PCR = PaceCasso route: one you ran, checked against your recording.</p>
+        <p className="mt-1 text-xs text-pace-muted">PCR = a PaceCasso route you ran.</p>
         {runs.length ? (
           <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {runs.map((r) => (
@@ -463,8 +462,8 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         {user.shown ? (
           <>
             <p className="mt-2 text-sm">
-              <strong>Your PCR gallery is public.</strong> Anyone can see your picture, name, home city and PCRs with their dates and
-              distances{runs.length ? ", and it is listed on Community" : ". It is listed on Community once you have a PCR"}. Your email and your codes stay private.
+              <strong>You&apos;re public.</strong>{" "}Anyone can see your picture, name, city and PCRs (dates and distances)
+              {runs.length ? ", here and on Community" : ". You show up on Community after your first PCR"}. Your email and codes stay private.
             </p>
             <p className="mt-2 break-all text-sm">
               <Link href={`/pcr/${user.slug}`} className="text-pace-blue underline underline-offset-2">
@@ -474,8 +473,8 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           </>
         ) : (
           <p className="mt-2 text-sm">
-            <strong>Only you can see your PCRs.</strong> Make them public to get a page you can share. It shows your picture, name, home city and PCRs
-            with their dates and distances, and Community links to it. Your email and your codes stay private.
+            <strong>Only you can see these.</strong>{" "}Go public to get a page to share, also listed on Community. It shows your picture, name,
+            city and PCRs (dates and distances). Never your email or codes.
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-3">
@@ -503,7 +502,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
 
       {mine.length ? (
         <Box title="Routes to run">
-          <p className="mt-2 text-sm">Your own drawings. Download one, run it, then add the run below.</p>
+          <p className="mt-2 text-sm">Your drawings. Run one, then add it below.</p>
           <ul className="mt-3 divide-y divide-pace-line">
             {mine.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
@@ -531,7 +530,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                     onClick={() =>
                       void act(async () => {
                         await ask({ do: "remove-route", id: r.id });
-                        return "Removed. PCRs you already ran stay.";
+                        return "Removed. Your PCRs are still here.";
                       })
                     }
                   >
@@ -545,7 +544,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       ) : null}
 
       <Box title="Add a PCR">
-        <p className="mt-2 text-sm">Ran a route? Send in the recording: branded, gallery or your own drawing. For a reward, use the Rewards page: that run lands here too.</p>
+        <p className="mt-2 text-sm">Ran one? Add it here. Want the reward too? Use the Rewards page instead.</p>
         <form className="mt-3 space-y-3" onSubmit={submit(addRun)}>
           <div>
             <label htmlFor="profile-route" className="block text-xs font-semibold">
@@ -594,8 +593,8 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       <Box title="Getting back in">
         <p className="mt-2 text-sm">
           {user.passkeys
-            ? "You can sign in with your face, finger or PIN on the device where you set it up, and often on your other devices with the same account."
-            : "This browser remembers you, but nothing else does yet. Add your face, finger or PIN so you cannot lose this profile."}
+            ? "You're set. Sign in with your face, finger or PIN."
+            : "Only this browser knows you. Add your face, finger or PIN so you don't lose your profile."}
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
           <button type="button" disabled={busy} className={ghost} onClick={() => void addPasskey()}>
@@ -615,11 +614,11 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
             Open it on another device
           </button>
         </div>
-        {myLink ? <PrivateLink link={myLink} forWhom="This private link opens your profile on another phone or computer." /> : null}
+        {myLink ? <PrivateLink link={myLink} forWhom="Open this on your other phone or computer." /> : null}
       </Box>
 
       <Box title="Set up a friend">
-        <p className="mt-2 text-sm">Make a profile for someone else and send them the link. You stay signed in as yourself.</p>
+        <p className="mt-2 text-sm">Make them a profile and send the link.</p>
         <form
           className="mt-3"
           onSubmit={submit(async () => {
@@ -639,11 +638,11 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           </div>
         </form>
         {friendLink ? (
-          <PrivateLink key={friendLink.link} link={friendLink.link} forWhom={`${friendLink.name}'s profile is ready. This is their private link; we show it only once.`} />
+          <PrivateLink key={friendLink.link} link={friendLink.link} forWhom={`${friendLink.name} is in! Here's their private link. We only show it once.`} />
         ) : null}
         {friends.length ? (
           <div className="mt-4 border-t border-pace-line pt-3 text-sm">
-            <p>Not opened yet. If a link ran out, make a new one:</p>
+            <p>Still waiting on:</p>
             <ul className="mt-2 space-y-2">
               {friends.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center gap-3">
@@ -673,12 +672,12 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           <div className="rounded-xl border-2 border-red-600 bg-pace-white p-4">
             <p>
               {leaving === "delete"
-                ? "Delete this profile, its PCRs, its public page and its codes for good?"
+                ? "Delete everything, for good? Profile, PCRs, codes, the lot."
                 : leaving === "sign-out-everywhere"
-                  ? "Sign out every other phone and computer? You stay signed in here."
+                  ? "Sign out everywhere but here?"
                   : user.passkeys
                   ? "Sign out on this device?"
-                  : "You have not added Face ID, a fingerprint or a PIN. Without that or a private link you cannot get this profile back. Sign out anyway?"}
+                  : "Careful: with no Face ID, fingerprint, PIN or private link, you can't get this profile back. Sign out anyway?"}
             </p>
             <div className="mt-3 flex gap-3">
               <button type="button" disabled={busy} className={ghost} onClick={() => void leave(leaving)}>

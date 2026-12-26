@@ -210,10 +210,8 @@ export default function StepFreehandMapDraw({
               Draw on the map
             </span>
             <span className="font-dm text-[11px] leading-snug text-pace-muted">
-              Tap <strong className="text-pace-ink">Draw</strong>, then sketch
-              your shape right on the map. Tap{" "}
-              <strong className="text-pace-ink">Move map</strong> to pan around.
-              (Double-tap drops a sharp corner.)
+              Tap <strong className="text-pace-ink">Draw</strong>{" "}and sketch. Tap{" "}
+              <strong className="text-pace-ink">Move map</strong>{" "}to look around. Double-tap for a sharp corner.
             </span>
           </div>
 

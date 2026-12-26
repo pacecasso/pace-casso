@@ -303,10 +303,10 @@ export default function Step5RouteComplete({
         : "Heavy route clutter";
   const cleanLineDetail =
     cleanLineTone === "ready"
-      ? "Nice clean line — great for your watch."
+      ? "Nice clean line."
       : cleanLineTone === "check"
-        ? "A little doubling back — still runs fine."
-        : "Quite a bit of doubling back — worth a quick tune.";
+        ? "A little doubling back. Still runs fine."
+        : "Lots of doubling back. Worth a tweak.";
   const artworkMatchTone =
     artworkMatchScore == null
       ? null
@@ -325,11 +325,11 @@ export default function Step5RouteComplete({
           : "";
   const artworkMatchDetail =
     artworkMatchTone === "ready"
-      ? "Your art reads loud and clear from above."
+      ? "Looks great from above."
       : artworkMatchTone === "check"
-        ? "Streets bent your art a little — still reads great."
+        ? "The streets bent it a little."
         : artworkMatchTone === "warn"
-          ? "The streets drifted from your art — a quick tune could help."
+          ? "It drifted a bit. Worth a tweak."
           : "";
 
   const shareBlurb = useMemo(() => {
@@ -376,11 +376,10 @@ export default function Step5RouteComplete({
             Finish line
           </div>
           <h2 className="font-pace-heading text-lg uppercase leading-tight tracking-wide text-pace-blue sm:text-xl">
-            Route ready — preview & export
+            Your route is ready!
           </h2>
           <p className="font-dm mt-1 max-w-2xl text-xs leading-snug text-pace-muted sm:text-[13px]">
-            Your route is ready. Download it for your watch, share a preview,
-            or keep tweaking.
+            Get it on your watch, share it, or keep tweaking.
           </p>
         </div>
       </div>
@@ -425,8 +424,7 @@ export default function Step5RouteComplete({
                 compact
               />
               <p className="mt-1.5 text-[10px] leading-snug text-pace-muted">
-                Time estimates across every step use this pace. Saved in your
-                browser.
+                We use this for your times.
               </p>
             </div>
 
@@ -665,8 +663,7 @@ export default function Step5RouteComplete({
                 Share
               </span>
               <p className="text-[11px] leading-snug text-pace-muted">
-                Copy a short blurb for social — your route stays on your device;
-                this only shares text and a link to PaceCasso.
+                Copies a line of text and a link. Not your route.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -702,19 +699,17 @@ export default function Step5RouteComplete({
                 </h3>
                 <ul className="font-dm mt-2 list-disc space-y-1.5 pl-4 text-[11px] leading-relaxed text-pace-muted">
                   <li>
-                    Tap <strong className="text-pace-ink">GPX</strong> to
-                    download the route file.
+                    Tap <strong className="text-pace-ink">GPX</strong>.
                   </li>
                   <li>
-                    Import it in your watch app (Garmin Connect, Coros,
-                    Suunto…).
+                    Open it in your watch app.
                   </li>
                   <li>
-                    Sync, start an outdoor run, and follow the line.
+                    Sync, start your run, follow the line.
                   </li>
                   <li>
                     No turns on your wrist? Grab{" "}
-                    <strong className="text-pace-ink">Cues (.txt)</strong> for
+                    <strong className="text-pace-ink">Cues (.txt)</strong>{" "}for
                     your phone.
                   </li>
                 </ul>

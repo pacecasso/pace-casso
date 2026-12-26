@@ -11,7 +11,7 @@ export default function ProfilePage() {
         <div className="mx-auto max-w-2xl">
           <ProfilePanel routes={ALL_RUNS.map((r) => ({ id: r.id, title: r.title, km: r.distanceKm }))} />
           <p className="mt-10 border-t border-pace-line pt-4 text-xs text-pace-muted">
-            What we keep and who sees it:{" "}
+            What we keep:{" "}
             <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
               Privacy
             </Link>

@@ -48,7 +48,7 @@ export default async function PcrGalleryPage({ params }: Props) {
               </p>
             </div>
           </div>
-          <p className="mt-4 text-xs text-pace-muted">PCR = PaceCasso route: a drawing on the streets, checked against the recording of the run.</p>
+          <p className="mt-4 text-xs text-pace-muted">PCR = a PaceCasso route they actually ran.</p>
           {p.runs.length ? (
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {p.runs.map((r, i) => (
@@ -59,7 +59,7 @@ export default async function PcrGalleryPage({ params }: Props) {
             <p className="mt-6 text-sm">No PCRs here yet.</p>
           )}
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-8 text-center">
-            <p className="text-sm text-pace-muted">Want to run a picture yourself?</p>
+            <p className="text-sm text-pace-muted">Your turn?</p>
             <Link href="/branded" className="pace-btn-primary px-8">
               Pick a route
             </Link>

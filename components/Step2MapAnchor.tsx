@@ -485,8 +485,8 @@ type RouteJobStatusPayload = {
 
 function searchRunningLine(email: string | null): string {
   return email
-    ? `Your route search is running on our servers — we'll email ${email} when it's found. You can close this page.`
-    : "Your route search is running on our servers — you can close this page and come back; the result will be waiting here.";
+    ? `On it! We'll email ${email} when it's found. You can close this page.`
+    : "On it! You can close this page. Your route will be waiting here.";
 }
 
 async function createRouteJob(
@@ -676,8 +676,7 @@ export default function Step2MapAnchor({
         window.localStorage.removeItem(SEARCH_STATE_KEY);
         setAutoHint(
           `Your last route search was interrupted mid-way, during: "${rec.stage ?? "searching"}". ` +
-            "The search runs in this tab, so it needs the tab open and the computer awake. " +
-            "Press Find my route to run it again.",
+            "Keep this tab open and press Find my route to try again.",
         );
       } else if ((rec.status === "stopped" || rec.status === "no-route") && rec.message) {
         window.localStorage.removeItem(SEARCH_STATE_KEY);
@@ -722,17 +721,17 @@ const applyResult = useCallback((result: WowPlaceResultPayload, redrawn: boolean
       sourceMatchScore: Math.min(100, p.primed * 10),
       verifiedRoute: !p.fallbackDraft,
       verificationLabel: p.fallbackDraft
-        ? "BEST RUNNABLE DRAFT"
+        ? "BEST DRAFT"
         : p.blindGuess
-          ? "BLIND-VERIFIED 3/3"
-          : `AI JUDGE ${p.primed}/10`,
+          ? "AI GUESSED IT 3/3"
+          : `AI SCORE ${p.primed}/10`,
       reason: p.fallbackDraft
-        ? `${p.fallbackReason ?? "Strict judging did not pass."} This is the best real-street draft we found, so you can inspect and edit it instead of getting a dead end.`
+        ? "Not perfect, but it's the best we found. Tweak it in the next steps."
         : p.blindGuess
-          ? `A judge shown this route with zero context named it "${p.blindGuess}" three times out of three.`
+          ? `We showed it to an AI with no hints. It said "${p.blindGuess}", three times out of three.`
           : likenessJudged
-            ? `A vision judge compared this street route against your original image and scored the likeness ${p.primed}/10 before we showed it to you.`
-            : `A vision judge, told only "${subjectLabel}", scored this street route ${p.primed}/10 before we showed it to you.`,
+            ? `An AI compared it with your picture: ${p.primed}/10.`
+            : `We told an AI it's "${subjectLabel}". It gave it ${p.primed}/10.`,
     }));
     setPicks(mapped);
     setPicksVisionUsed(true);
@@ -747,10 +746,10 @@ const applyResult = useCallback((result: WowPlaceResultPayload, redrawn: boolean
     const hasFallbackDraft = result.picks.some((p) => p.fallbackDraft);
     setAutoHint(
       hasFallbackDraft
-        ? `We read your art as ${subjectLabel}. No strict route passed, so here is the best runnable street draft to inspect and edit.`
+        ? `Looks like ${subjectLabel}. Here's our best draft, tweak away.`
         : redrawn
-          ? `Your art as-drawn didn't survive the streets, so we redrew it as ${subjectLabel} - ${mapped.length} judge-checked placements. Tap one to try it.`
-          : `We read your art as ${subjectLabel} - here are ${mapped.length} judge-checked placements. Tap one to try it.`,
+          ? `The streets didn't like it as drawn, so we redrew it as ${subjectLabel}. Tap one to try it (${mapped.length}).`
+          : `Looks like ${subjectLabel}. Tap one to try it (${mapped.length}).`,
     );
     window.setTimeout(() => {
       document
@@ -763,7 +762,7 @@ const applyArtistLoopResult = useCallback((result: ArtistLoopResultPayload) => {
     const recognizedPct = Math.round((Math.min(3, Math.max(0, result.recognizedCount)) / 3) * 100);
     const confidencePct = Math.round(Math.min(1, Math.max(0, result.medianConfidence)) * 100);
     const routeCleanPct = Math.max(45, Math.min(95, Math.round(100 - result.meanDeviationMeters * 2)));
-    const guessText = result.guesses.length ? ` They saw: ${result.guesses.join(", ")}.` : "";
+    const guessText = result.guesses.length ? ` Guesses: ${result.guesses.join(", ")}.` : "";
     const pick: Top5Pick = {
       placement: {
         center: result.center,
@@ -786,10 +785,9 @@ const applyArtistLoopResult = useCallback((result: ArtistLoopResultPayload) => {
       shapeMatchScore: Math.max(55, Math.min(95, Math.round((recognizedPct + confidencePct) / 2))),
       sourceMatchScore: Math.max(45, Math.min(95, Math.round((recognizedPct * 0.7) + (confidencePct * 0.3)))),
       verifiedRoute: result.recognizedCount >= 2,
-      verificationLabel: `RECOGNIZED ${result.recognizedCount}/3`,
+      verificationLabel: `AI GUESSED IT ${result.recognizedCount}/3`,
       reason:
-        `${result.label}: hand-drawn as a street route on real Manhattan blocks. ` +
-        `${result.recognizedCount} of 3 people who saw only the route recognized it.${guessText}`,
+        `${result.label}, on real Manhattan streets. An AI with no hints got it ${result.recognizedCount} times out of 3.${guessText}`,
     };
     setPicks([pick]);
     setPicksVisionUsed(true);
@@ -802,8 +800,8 @@ const applyArtistLoopResult = useCallback((result: ArtistLoopResultPayload) => {
     setFitNonce((n) => n + 1);
     setAutoHint(
       result.recognizedCount >= 2
-        ? `Route found — ${result.recognizedCount} of 3 people who saw only the route recognized it. Tap it to inspect, then continue.`
-        : `Best attempt shown — only ${result.recognizedCount} of 3 people recognized it. You can run it as-is, or try different art.`,
+        ? "Found it! Tap it for a look, then continue."
+        : "This is our best try, but it's hard to recognize. Run it anyway, or try another picture.",
     );
     window.setTimeout(() => {
       document
@@ -843,9 +841,7 @@ const applyPaintResult = useCallback((result: PaintRoutePayload, stillSearching:
       verifiedRoute: false,
       verificationLabel: "FIRST DRAFT",
       reason:
-        `Your shape painted onto real streets: outline, a little shading, and the details drawn as lines.${
-          rearranged ? " The parts were re-arranged to fit the street grid." : ""
-        } Tweak anything in the next step.`,
+        `Your shape on real streets.${rearranged ? " We moved some parts around to fit." : ""} Tweak it in the next step.`,
     };
     setPicks([pick]);
     setPicksVisionUsed(true);
@@ -858,8 +854,7 @@ const applyPaintResult = useCallback((result: PaintRoutePayload, stillSearching:
     setFitNonce((n) => n + 1);
     setAutoHint(
       stillSearching
-        ? "First draft ready — you can continue with it now. We keep looking for a version strangers recognize at a glance; it will replace this one if found."
-        : "First draft ready. Tap “Continue with this draft” to tweak it on the map.",
+        ? "First draft's ready. Go with it, or wait while we look for a better one." : "First draft's ready. Tap “Continue with this draft” to tweak it.",
     );
     window.setTimeout(() => {
       document
@@ -905,9 +900,7 @@ const applyGeoResult = useCallback((result: GeoDraftPayload) => {
       sourceMatchScore: 0,
       verifiedRoute: false,
       verificationLabel: "FIRST DRAFT",
-      reason: `Your drawing fitted to real streets${
-        result.seatsRouted ? ` — the best of ${result.seatsRouted} spots we tried` : ""
-      }. Tweak anything in the next steps.`,
+      reason: `Your drawing on real streets${result.seatsRouted ? `, the best of ${result.seatsRouted} spots we tried` : ""}. Tweak it in the next steps.`,
     };
     strokeDraftRef.current =
       result.strokes?.length && result.center && result.scale && typeof result.rot === "number"
@@ -922,7 +915,7 @@ const applyGeoResult = useCallback((result: GeoDraftPayload) => {
     setPreferredSnappedRoute(routeFromPick(pick));
     setSelectedAnchorLatLngs(pick.anchorLatLngs ?? null);
     setFitNonce((n) => n + 1);
-    setAutoHint("Your first draft is ready. Tap “Continue with this draft” to tweak it and export.");
+    setAutoHint("First draft's ready. Tap “Continue with this draft” to tweak it.");
     window.setTimeout(() => {
       document
         .getElementById("step2-picks")
@@ -938,7 +931,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
     const lat = chain.reduce((a, p) => a + p[0], 0) / chain.length;
     const lng = chain.reduce((a, p) => a + p[1], 0) / chain.length;
     const guessText = result.verdicts?.length
-      ? ` They saw: ${result.verdicts.map((v) => v.guess).join(", ")}.`
+      ? ` Guesses: ${result.verdicts.map((v) => v.guess).join(", ")}.`
       : "";
     const pick: Top5Pick = {
       placement: { center: [lat, lng], rotationDeg: 0, scale: 1 },
@@ -958,9 +951,9 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
       shapeMatchScore: 90,
       sourceMatchScore: 85,
       verifiedRoute: true,
-      verificationLabel: "RECOGNIZED BLIND",
+      verificationLabel: "AI GUESSED IT",
       reason:
-        `Your shape, traced onto real streets. Everyone we showed the route to — with no hints — named it "${result.subject ?? "your subject"}".${guessText}`,
+        `Your shape on real streets. An AI with no hints said "${result.subject ?? "your subject"}".${guessText}`,
     };
     setPicks([pick]);
     setPicksVisionUsed(true);
@@ -972,7 +965,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
     setSelectedAnchorLatLngs(pick.anchorLatLngs ?? null);
     setFitNonce((n) => n + 1);
     setAutoHint(
-      `Route found — it reads as "${result.subject}" at a glance. Tap it to inspect, then continue.`,
+      "Found it! Tap it for a look, then continue.",
     );
     window.setTimeout(() => {
       document
@@ -1223,7 +1216,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
       }
       // the paid cascade cannot say how far along it is — indeterminate bar
       setAutoPct(null);
-      noteStage("Couldn't fit that drawing directly — trying other approaches…");
+      noteStage("That didn't fit. Trying another way…");
     }
     {
       setPicks([]);
@@ -1293,11 +1286,9 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
       setPreferredSnappedRoute(routeFromPick(first));
       setSelectedAnchorLatLngs(first.anchorLatLngs ?? null);
       setFitNonce((n) => n + 1);
-      const failures = result.snapFailures ? ` (${result.snapFailures} street-check retries failed)` : "";
+      
       setAutoHint(
-        result.relaxedQuality
-          ? `Found ${result.picks.length} runnable route-native starter${result.picks.length === 1 ? "" : "s"}${failures}. Tap one to try it.`
-          : `Found ${result.picks.length} route-native street fit${result.picks.length === 1 ? "" : "s"}${failures}. Tap one to try it.`,
+        `Found ${result.picks.length} route${result.picks.length === 1 ? "" : "s"}. Tap one to try it.`,
       );
       window.setTimeout(() => {
         document
@@ -1317,14 +1308,14 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
      */
     const finishWithDraft = async (): Promise<boolean> => {
       if (cityPreset.id !== "manhattan") return false;
-      noteStage("Nothing cleared the bar — drawing your shape on real streets as a first draft… (under a minute)");
+      noteStage("Making you a first draft… (under a minute)");
       const paint = await fetchPaintRoute(
         { contour, cityId: cityPreset.id, imageBase64: imageBase64 ?? undefined },
         noteStage,
       );
       if (!paint?.ok || !applyPaintResult(paint, false)) return false;
       setAutoHint(
-        "Nothing we tried was recognized by strangers, so this is a first draft of your shape on real streets — not yet recognized. Tap “Continue with this draft” to tweak it on the map, or run the search again.",
+        "This is just a first draft, and it's not easy to recognize yet. Tap “Continue with this draft” to tweak it, or search again.",
       );
       recordSearchEnd("done");
       return true;
@@ -1384,7 +1375,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
         if (await finishWithDraft()) return;
         const noRouteMessage =
           literal.message ??
-          "Nothing cleared the judge's bar. Bold, simple shapes work best — or drag the art where you want it and continue; we'll fit it to the streets.";
+          "Nothing looked good enough. Try something bolder, or drag it where you want it and continue.";
         setAutoHint(noRouteMessage);
         recordSearchEnd("no-route", noRouteMessage);
         setShowOfframp(true);
@@ -1418,7 +1409,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
         roundsTried = round;
         noteStage(
           round === 1
-            ? "Your art as-drawn doesn't come out recognizable on streets — drawing a street-friendly version… (a few minutes)"
+            ? "Redrawing it so the streets like it better… (a few minutes)"
             : `Attempt ${round}: drawing a fresh street-friendly version…`,
         );
         let interp: Awaited<ReturnType<typeof fetchInterpret>>;
@@ -1461,7 +1452,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
         }
       }
       if (imageBase64) {
-        noteStage("Still not recognizable enough — trying a hand-drawn approach… (a few minutes)");
+        noteStage("Not good enough yet. Trying another way… (a few minutes)");
         let artistRoute: ArtistLoopResultPayload | null = null;
         try {
           artistRoute = await fetchArtistLoop(
@@ -1482,7 +1473,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
           return;
         }
 
-        noteStage("One more approach — fitting your art directly to the street network…");
+        noteStage("One more try…");
         try {
           const routeNative = await autoFindTop5(contour, cityPreset, {
             anchorSource: "image",
@@ -1499,7 +1490,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
         }
       }
       if (await finishWithDraft()) return;
-      const exhaustedMessage = `We tried ${roundsTried + 1} versions of your art${lastInterp?.subject ? ` (read as ${lastInterp.subject})` : ""}, and none came out recognizable enough to show you — we only surface routes a fresh pair of eyes can name. ${lastPlaced?.message ?? lastInterp?.message ?? ""} You can also place it yourself: drag the art where you want it and continue, and we'll fit it to the streets faithfully.`;
+      const exhaustedMessage = `We tried ${roundsTried + 1} versions of your art${lastInterp?.subject ? ` (read as ${lastInterp.subject})` : ""} and none looked good enough. ${lastPlaced?.message ?? lastInterp?.message ?? ""} Try a simpler picture, or drag it where you want it and continue.`;
       setAutoHint(exhaustedMessage);
       recordSearchEnd("no-route", exhaustedMessage);
       setShowOfframp(true);
@@ -1519,8 +1510,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
       const detail = err instanceof Error ? err.message : "Route finding failed.";
       const message =
         `Route search stopped during: "${lastStageRef.current}" — ${detail} ` +
-        "This can happen if the computer sleeps or the tab stays in the background too long. " +
-        "Keep this tab visible and press Find my route to try again.";
+        "Keep this tab open and press Find my route to try again.";
       setAutoHint(message);
       recordSearchEnd("stopped", message);
     } finally {
@@ -1646,7 +1636,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
               Place on map
             </span>
             <span className="font-dm text-[11px] leading-snug text-pace-muted">
-              Drag the yellow dot to move. Set rotation and size, then continue.
+              Drag the yellow dot. Turn it, size it, go.
             </span>
           </div>
 
@@ -1706,15 +1696,14 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
               Email me when it&apos;s found: coming soon.
             </p>
             <p className="mt-1 text-[10px] leading-snug text-pace-muted">
-              Prefer to place it yourself? Drag the yellow dot, then tap below —
-              we&apos;ll fit your art to the streets exactly where you put it.
+              Want it somewhere else? Drag the yellow dot there and tap below.
             </p>
             <button
               type="button"
               disabled={autoBusy || !anchorLatLngs.length}
               onClick={continueToSnap}
               className="pace-toolbar-btn w-full py-2 text-[11px] font-semibold disabled:opacity-50 sm:text-xs"
-              title="Skip the search and fit your art to the streets exactly where you placed it."
+              title="Use the spot you picked."
             >
               Place it myself →
             </button>
@@ -1748,13 +1737,12 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
                       {/* eslint-disable-next-line @next/next/no-img-element -- small local thumbnail, plain img keeps the Leaflet-heavy step light */}
                       <img
                         src={`/curated/${offrampRun.id}.png`}
-                        alt={`${offrampRun.title} — verified route preview`}
+                        alt={`${offrampRun.title} route`}
                         className="h-16 w-16 shrink-0 rounded border border-pace-line object-cover"
                       />
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold leading-snug text-pace-ink">
-                          Meanwhile: a blind-verified {offrampRun.title} already
-                          exists.
+                          We already have a {offrampRun.title} you can run.
                         </p>
                         <p className="mt-0.5 truncate text-[10px] text-pace-muted">
                           {offrampRun.area}
@@ -1771,21 +1759,21 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
                             href="/gallery"
                             className="text-[11px] font-semibold text-pace-blue hover:underline"
                           >
-                            All verified routes →
+                            See the gallery →
                           </a>
                         </p>
                       </div>
                     </div>
                   ) : (
                     <p className="text-[11px] leading-snug text-pace-muted">
-                      Meanwhile: the{" "}
+                      Or run something from the{" "}
                       <a
                         href="/gallery"
                         className="font-semibold text-pace-blue hover:underline"
                       >
                         gallery
-                      </a>{" "}
-                      has blind-verified routes ready to run today.
+                      </a>
+                      .
                     </p>
                   )}
                 </div>
@@ -1844,8 +1832,7 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
                         role="tooltip"
                         className="absolute left-0 top-7 z-10 w-[260px] rounded-md border border-pace-line bg-white p-2.5 text-[11px] leading-snug text-pace-ink shadow-md"
                       >
-                        Ranked by how runnable and how recognizable each option
-                        is.
+                        Best looking and easiest to run first.
                       </div>
                     </details>
                   )}
@@ -2020,12 +2007,12 @@ const applyStudioResult = useCallback((result: StudioRoutePayload) => {
                 : autoBusy && !preferredSnappedRoute
                 ? "Finding your route — this continues automatically when it's done."
                 : autoBusy
-                  ? "Continue with the first draft now; the search keeps looking in the background."
+                  ? "Go with this draft. We'll keep looking."
                 : preferredSnappedRoute?.verified
-                  ? "Continue with the verified route shown on the map."
+                  ? "Continue with this route."
                   : preferredSnappedRoute
-                    ? "Continue with the first draft shown on the map."
-                  : "Skip the search and fit your art to the streets exactly where you placed it."
+                    ? "Go with this draft."
+                  : "Use the spot you picked."
             }
             onClick={() => (findIsPrimary ? void runWowFind() : continueToSnap())}
             className="pace-toolbar-btn-primary flex-1 font-bebas tracking-[0.08em] disabled:opacity-40"

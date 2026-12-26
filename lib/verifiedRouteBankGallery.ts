@@ -30,7 +30,7 @@ const BANK_CARD_COPY: BankCardCopy[] = [
     icon: "🍏",
     areaName: "Midtown",
     blurb:
-      "An apple with a bite notch, stem and leaf, drawn on the Midtown grid. Re-verified Aug 2026: blind judges named it an apple 6 times out of 6.",
+      "Somebody already took a bite. Stem and leaf included.",
   },
 ];
 

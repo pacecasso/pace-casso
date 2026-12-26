@@ -32,9 +32,9 @@ export default function WaitBar({
   const elapsed = Math.max(0, (now - since) / 1000);
   const p = waitProgress(elapsed, expectSec, steps.length);
   const label = waiting
-    ? "Waiting for the next free slot"
+    ? "Waiting for your turn"
     : p.slow
-      ? "Taking longer than usual - still working"
+      ? "Taking a bit longer. Still on it"
       : steps[p.step];
   return (
     <div className="mt-3">

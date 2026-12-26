@@ -48,12 +48,12 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         body: JSON.stringify({ campaign: card.id, email, points: packRun(run) }),
       }).catch(() => null);
       const body = (await res?.json().catch(() => null)) as (Answer & { error?: string }) | null;
-      if (!res?.ok || !body) throw new Error(body?.error ?? "We could not reach the site. Check your connection and try again.");
+      if (!res?.ok || !body) throw new Error(body?.error ?? "Couldn't connect. Try again?");
       setLine(run.map((p) => [p.lat, p.lng]));
       setResult(body);
       setRouteId(body.routeId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "We could not read that file.");
+      setError(e instanceof Error ? e.message : "Couldn't read that file.");
     } finally {
       setBusy(false);
       requestAnimationFrame(() => answer.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
@@ -71,7 +71,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
       <p className="mt-3 text-lg font-semibold text-pace-blue">{card.reward}</p>
       {card.live ? null : (
         <p className="mt-2 rounded border-l-2 border-pace-yellow bg-pace-warm px-3 py-2 text-sm">
-          <strong>We are testing this.</strong> You will get a practice code. It cannot be used for anything yet.
+          <strong>Just testing.</strong>{" "}You&apos;ll get a practice code. It doesn&apos;t work yet.
         </p>
       )}
 
@@ -97,7 +97,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
               e.target.value = "";
             }}
           />
-          <p className="mt-2 break-all text-xs text-pace-muted">{file ? file.name : "The GPX or TCX file of your recorded run"}</p>
+          <p className="mt-2 break-all text-xs text-pace-muted">{file ? file.name : "GPX or TCX file"}</p>
         </div>
         <div>
           <label htmlFor={`${card.id}-email`} className="block text-xs font-semibold">
@@ -118,8 +118,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
           {busy ? "Checking..." : "Get my reward"}
         </button>
         <p className="text-xs text-pace-muted">
-          One reward per person. We check your run and do not keep the recording. We keep only a scrambled fingerprint of the run
-          and of your email, so nobody can claim twice.{" "}
+          One per person. We check your run, then forget it. We keep a scrambled fingerprint of it and your email, so nobody claims twice.{" "}
           <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
             Privacy
           </Link>
@@ -130,15 +129,15 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         {error ? <p className="mt-4 rounded-xl border-2 border-red-600 p-4 text-sm">{error}</p> : null}
         {result ? (
           <div className={`mt-4 rounded-xl border-2 p-4 ${won ? "border-green-600" : "border-red-600"}`}>
-            <h3 className="font-pace-heading text-xl uppercase tracking-wide">{won ? "You ran it" : result.status === "have-one" ? "You have this one" : "Not this time"}</h3>
+            <h3 className="font-pace-heading text-xl uppercase tracking-wide">{won ? "You ran it!" : result.status === "have-one" ? "You have this one" : "Not this time"}</h3>
             {result.status === "code" ? (
               <>
                 <p className="mt-2 text-sm">
-                  {result.again ? "You already have a code. Here it is again:" : card.live ? "Here is your code:" : "Here is your practice code:"}
+                  {result.again ? "Here's your code again:" : card.live ? "Here's your code:" : "Here's your practice code:"}
                 </p>
                 <p className="mt-2 select-all font-mono text-2xl font-bold tracking-wider">{result.code}</p>
                 <p className="mt-2 text-sm">
-                  {result.onProfile ? "It is saved on " : "Want to keep it? Make a profile, then send this run in again: "}
+                  {result.onProfile ? "Saved to " : "Want to keep it? Make a profile, then send this run again: "}
                   <Link href="/profile" className="text-pace-blue underline underline-offset-2">
                     {result.onProfile ? "your profile" : "my profile"}
                   </Link>
@@ -146,18 +145,17 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
                 </p>
               </>
             ) : result.status === "run-used" ? (
-              <p className="mt-2 text-sm">Someone has already used this run. Send in one you ran yourself.</p>
+              <p className="mt-2 text-sm">Someone already used this run. Send in your own!</p>
             ) : result.status === "have-one" ? (
               <p className="mt-2 text-sm">
-                You ran it, but this email already has its reward: one per person. To see the code again, send in the run that earned it
-                or look on{" "}
+                Nice run, but it&apos;s one reward per person. Your code is on{" "}
                 <Link href="/profile" className="text-pace-blue underline underline-offset-2">
                   your profile
                 </Link>
-                .
+                , or send in the run that earned it.
               </p>
             ) : result.status === "too-old" ? (
-              <p className="mt-2 text-sm">This run is from before the reward started. Run it again to earn it.</p>
+              <p className="mt-2 text-sm">This run is from before the reward started. Go again!</p>
             ) : (
               result.check.problems.map((p) => (
                 <p key={p} className="mt-2 text-sm">
@@ -166,7 +164,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
               ))
             )}
             <p className="mt-3 text-xs text-pace-muted">
-              Closest route: {route.place}. Your recording: {kmAndMiles(result.check.runM)}
+              Closest route: {route.place}. You ran {kmAndMiles(result.check.runM)}
               {result.check.seconds ? ` in ${runClock(result.check.seconds)}` : ""}, {Math.floor(result.check.covered * 100)}% of the route.
             </p>
             {line ? (
@@ -193,7 +191,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-pace-muted">Any one of them, in either direction. We work out which one you ran.</p>
+        <p className="mt-2 text-xs text-pace-muted">Any one, either direction.</p>
       </div>
     </section>
   );

@@ -225,7 +225,7 @@ export default function Step3StreetSnap({
               Snap to streets
             </span>
             <span className="font-dm text-xs leading-snug text-pace-muted">
-              We&apos;re fitting your shape onto real, walkable streets.
+              Putting your shape on real streets.
             </span>
           </div>
 
@@ -303,7 +303,7 @@ export default function Step3StreetSnap({
           <div className="mt-4 space-y-3 border-t border-pace-line pt-4 font-dm text-xs text-pace-ink">
             {snapping ? (
               <p className="text-[11px] font-medium text-pace-blue">
-                Snapping your route to walkable streets—usually a few seconds.
+                Finding the streets. Just a few seconds.
               </p>
             ) : null}
             {error && (

@@ -1075,7 +1075,7 @@ export default function Step1ImageUpload({
     };
     img.onerror = () => {
       if (uploadSeqRef.current !== uploadedImage.seq) return;
-      setDecodeError("Couldn't open that image — try a PNG or JPG.");
+      setDecodeError("Couldn't open that. Try a PNG or JPG.");
     };
     img.src = uploadedImage.url;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1332,8 +1332,7 @@ export default function Step1ImageUpload({
       ) : null}
 
       <p className="mb-1 max-w-xl text-center font-dm text-[11px] leading-snug text-pace-muted sm:mb-1.5 sm:text-[11px]">
-        Upload a photo or logo and we&apos;ll turn it into a simple one-line
-        drawing you can run. Touch it up if you like, then keep going.
+        Upload a picture and we&apos;ll turn it into one line you can run.
       </p>
 
       {svgBusy || alphaBusy ? (
@@ -1369,8 +1368,7 @@ export default function Step1ImageUpload({
           role="status"
         >
           {fastTraceMode === "svg"
-            ? "SVG trace is ready to review. Use draw or erase if a bridge or detail needs cleanup, then continue."
-            : "Transparent PNG trace is ready to review. Use draw or erase if a bridge or detail needs cleanup, then continue."}
+            ? "Got it. Fix anything that looks off, then continue." : "Got it. Fix anything that looks off, then continue."}
         </div>
       ) : null}
 
@@ -1542,8 +1540,8 @@ export default function Step1ImageUpload({
               />
               {imageReady && maskReady && !contourBuilt ? (
                 <p className="mt-1 max-w-[min(100vw-1rem,280px)] rounded border-l-2 border-pace-yellow bg-pace-yellow/10 px-2 py-1.5 text-center font-dm text-[11px] leading-snug text-pace-ink">
-                  Clean up the <strong>Touch up</strong> panel first, then tap{" "}
-                  <strong>Done</strong> to build your route line.
+                  Clean up the <strong>Touch up</strong>{" "}panel first, then tap{" "}
+                  <strong>Done</strong>{" "}to build your route line.
                 </p>
               ) : null}
               {contourHint || contourComputing ? (
@@ -1556,14 +1554,11 @@ export default function Step1ImageUpload({
                 <p className="mt-2 max-w-[min(100vw-1rem,280px)] rounded border-l-2 border-pace-blue bg-pace-blue/5 px-2 py-1.5 text-center font-dm text-[11px] leading-snug text-pace-ink sm:text-[11px]">
                   {oneLineAnalysis.connectorCount > 0 ? (
                     <>
-                      The <strong>yellow dashes</strong> are short hops you&apos;d
-                      run between parts of your drawing. Fine to keep — or erase
-                      and connect the parts.
+                      <strong>Yellow dashes</strong>{" "}are little hops between parts. Keep them, or draw your own link.
                     </>
                   ) : (
                     <>
-                      Your drawing works as one continuous
-                      line — ready to place on the map.
+                      One clean line. Ready for the map!
                     </>
                   )}
                 </p>

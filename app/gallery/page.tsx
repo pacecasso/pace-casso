@@ -15,8 +15,7 @@ export default function GalleryPage() {
             Gallery
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            Real running routes on New York streets. Tap one to see it on the
-            map and download the GPX. Ran one? Add it to your profile.
+            Real routes on New York streets. Pick one and go.
           </p>
           <GalleryTabs here="gallery" />
 
@@ -24,8 +23,7 @@ export default function GalleryPage() {
             Made with Draw My Logo
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            Each of these started as a picture. Upload yours and get routes the
-            same way.
+            Every one of these started as a picture.
           </p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {DRAW_GALLERY_RUNS.filter((run) => !run.brand).map((run) => (
@@ -37,8 +35,7 @@ export default function GalleryPage() {
             Classics
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            AI judges who were told nothing named each of these correctly, and
-            every block was checked against walking directions.
+            The ones we keep coming back to.
           </p>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -53,7 +50,7 @@ export default function GalleryPage() {
 
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-10 text-center">
             <p className="max-w-md text-sm text-pace-muted">
-              Ready to draw your design on real streets?
+              Got your own idea?
             </p>
             <Link href="/draw" className="pace-btn-primary px-8">
               Draw my logo

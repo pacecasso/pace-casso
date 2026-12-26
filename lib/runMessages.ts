@@ -5,18 +5,18 @@ import { formatDistance } from "./distance";
 export function runProblemText(p: RunProblem, c: RunCheck, laps?: number): string {
   switch (p) {
     case "no-times":
-      return "This file has no times in it (or many are missing), so it looks like a planned route. Export the run itself from your running app.";
+      return "There are no times in this file, so it looks like a planned route. Export the run itself.";
     case "bad-times":
-      return "The times in this file do not make sense (they run backwards, stand still or are in the future).";
+      return "The times in this file don't add up.";
     case "too-fast":
-      return `One stretch of 400 m took ${Math.round(c.best400s ?? 0)} seconds, which is faster than anyone runs a logo. If part of the recording was by car, bike or train, cut that part off in your running app and send it in again.`;
+      return `One stretch of 400 m took ${Math.round(c.best400s ?? 0)} seconds. Car? Bike? Train? Trim that part off in your running app and try again.`;
     case "too-perfect":
-      return "The line sits exactly on our route. A real recording always wanders by a few metres.";
+      return "This matches our route a bit too perfectly. Send the real recording.";
     case "not-near":
-      return "This run did not go near the route.";
+      return "This run didn't go near the route.";
     case "missed": {
       const got = laps ? `${(c.covered * laps).toFixed(1)} of ${laps} laps` : `${Math.floor(c.covered * 100)}% of the route`;
-      return `We matched ${got}. The longest stretch missing is ${Math.round(c.longestMissM / 10) * 10} m.`;
+      return `We matched ${got}. Longest bit you missed: ${Math.round(c.longestMissM / 10) * 10} m.`;
     }
   }
 }

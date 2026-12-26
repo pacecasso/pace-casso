@@ -896,7 +896,7 @@ export default function Step4RouteEditor({
         tone: "blocked",
         title: "No route yet",
         detail:
-          "Add at least two waypoints by double-tapping the map to get started.",
+          "Double-tap the map to add your first points.",
       };
     }
     const spurs = spurLegIndices.length;
@@ -905,7 +905,7 @@ export default function Step4RouteEditor({
         tone: "check",
         title: `${spurs} part${spurs === 1 ? " isn't" : "s aren't"} on streets yet`,
         detail:
-          "Amber dashed = not on streets yet. Tap Re-snap, or drag those points onto nearby streets.",
+          "See the amber dashes? Tap Re-snap, or drag them onto a street.",
       };
     }
     if (waypoints.length < 4) {
@@ -913,7 +913,7 @@ export default function Step4RouteEditor({
         tone: "check",
         title: "Looks short",
         detail:
-          "Only a few waypoints — fine if that's the shape, otherwise double-tap the map to drop more.",
+          "Only a few points so far. Double-tap the map to add more.",
       };
     }
     if (routeCleanLineScore < 55) {
@@ -921,7 +921,7 @@ export default function Step4RouteEditor({
         tone: "check",
         title: "Route doubles back",
         detail:
-          "Some streets are retraced in reverse. That's okay if the design needs it; otherwise drag handles or re-run placement for a cleaner one-line route.",
+          "You run some streets twice. Fine if you like it, or drag the points to fix it.",
       };
     }
     if (
@@ -934,13 +934,13 @@ export default function Step4RouteEditor({
         tone: "check",
         title: "Shape doesn't read well",
         detail:
-          "The street route strays a lot from your outline. Try re-running auto-find at a different scale, or keep editing.",
+          "It's drifted from your drawing. Try another size, or keep editing.",
       };
     }
     return {
       tone: "ready",
       title: "Ready to run",
-      detail: "Clean route, all on walkable streets. Hit Looks good below.",
+      detail: "All on real streets. Hit Looks good below.",
     };
   }, [
     waypoints.length,
@@ -1845,17 +1845,17 @@ export default function Step4RouteEditor({
               Tune your route
             </span>
             <span className="font-dm text-[11px] leading-relaxed text-pace-muted">
-              <strong className="text-pace-ink">Drag the line</strong> to bend
-              it · <strong className="text-pace-ink">drag a point</strong> to
+              <strong className="text-pace-ink">Drag the line</strong>{" "}to bend
+              it · <strong className="text-pace-ink">drag a point</strong>{" "}to
               move it · <strong className="text-pace-ink">double-tap</strong>{" "}
               the line to add a point ·{" "}
               {/* a phone has no right button, Shift or Delete key */}
               <span className="lg:hidden">
-                <strong className="text-pace-ink">press and hold</strong> the
+                <strong className="text-pace-ink">press and hold</strong>{" "}the
                 line or a point for more.
               </span>
               <span className="max-lg:hidden">
-                <strong className="text-pace-ink">right-click</strong> for
+                <strong className="text-pace-ink">right-click</strong>{" "}for
                 more. Shift+click selects several points; Delete removes them.
               </span>
               {spurBusy ? (

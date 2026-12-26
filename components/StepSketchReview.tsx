@@ -246,7 +246,7 @@ export default function StepSketchReview({
             {sourceName ? sourceName.replace(/\.[^.]+$/, "") : "Uploaded art"}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-pace-muted">
-            Pick the version that reads closest, then adjust the line before PaceCasso searches the city.
+            Pick your favorite and fix anything that looks off.
           </p>
         </div>
 

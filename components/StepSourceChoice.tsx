@@ -140,7 +140,7 @@ export default function StepSourceChoice({
             </span>
             <span className="mt-0.5 block text-[11px] leading-snug text-pace-muted sm:text-xs">
               {cityPreset?.id === "manhattan" || cityPreset?.id === "brooklyn"
-                ? "Upload a logo, we draw it on New York City streets"
+                ? "Upload it, we put it on the streets"
                 : "New York only for now"}
             </span>
           </span>
@@ -173,8 +173,7 @@ export default function StepSourceChoice({
                 Ready-to-run artwork
               </p>
               <p className="mt-1 max-w-2xl font-dm text-[11px] leading-relaxed text-pace-muted sm:text-xs">
-                Routes we have already drawn in Manhattan. Pick one and it
-                is ready to run, start to finish, on real streets.
+                Already drawn. Pick one and go.
               </p>
             </div>
             <span className="font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
@@ -225,9 +224,7 @@ export default function StepSourceChoice({
             {AREA_TEMPLATE_INTRO}
           </p>
           <p className="mt-1.5 font-dm text-[11px] leading-snug text-pace-muted sm:text-[11px]">
-            We&apos;ve checked each starter shape against{" "}
-            {cityPreset?.label ?? "the city"}&apos;s streets — ✓ means it&apos;s
-            ready to run.
+            ✓ means it fits {cityPreset?.label ?? "the city"}&apos;s streets.
           </p>
 
           {(["simple", "medium", "elaborate"] as AreaDesignComplexity[]).map(

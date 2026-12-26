@@ -23,9 +23,9 @@ const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
 const RouteEditor = dynamic(() => import("./RouteEditor"), { ssr: false });
 
 const REWARD_LABEL: Record<CardReward["status"], string> = {
-  live: "Run it and earn",
-  practice: "Run it and earn (test, practice code)",
-  example: "Example reward, not a real offer",
+  live: "Run it, earn it",
+  practice: "Run it, earn it (test, practice code)",
+  example: "Made-up reward, not a real offer",
 };
 
 /**
@@ -128,7 +128,6 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                 </h3>
                 <p className="mt-0.5 truncate font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
                   {mine ? `With your changes · ${formatDistance(mine.km, "km")}` : facts}
-                  {run.fromDraw || mine ? "" : " · verified walkable"}
                 </p>
               </div>
               <button
@@ -153,11 +152,11 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
             <div className="flex flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-pace-line px-4 py-3">
               <p className="text-xs text-pace-muted">
                 {!reward ? (
-                  "Ran it? Send in your run and it goes on your profile."
+                  "Ran it? Add it to your profile."
                 ) : reward.status === "example" ? (
-                  <>Example reward: {reward.text}. This company has not agreed to it, so it cannot be claimed.</>
+                  <>Made-up reward: {reward.text}. The brand isn&apos;t in on it, so you can&apos;t claim it.</>
                 ) : (
-                  <>Run it and earn: {reward.text}.</>
+                  <>Your reward: {reward.text}.</>
                 )}{" "}
                 <Link href={reward && reward.status !== "example" ? "/rewards" : "/profile"} className="text-pace-blue underline underline-offset-2">
                   {reward && reward.status !== "example" ? "Ran it? Upload your run" : "Add a run"}

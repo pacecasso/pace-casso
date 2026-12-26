@@ -34,7 +34,7 @@ export default async function CommunityPage() {
         <div className="mx-auto max-w-3xl">
           <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">Community</h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-pace-muted">
-            Runners and their PCRs. A PCR is a PaceCasso route somebody really ran: we checked their recording against the streets.
+            Who ran what. A PCR is a PaceCasso route someone really ran.
           </p>
 
           <h2 className="mt-8 font-pace-heading text-xl uppercase tracking-wide">PCR galleries</h2>
@@ -59,14 +59,13 @@ export default async function CommunityPage() {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 rounded-xl border border-pace-line bg-pace-white p-4 text-sm">Nobody has made their PCRs public yet. Yours could be the first.</p>
+            <p className="mt-3 rounded-xl border border-pace-line bg-pace-white p-4 text-sm">Nobody here yet. Be the first!</p>
           )}
 
           <section className="mt-8 rounded-xl border border-pace-line bg-pace-white p-5">
             <h2 className="font-pace-heading text-xl uppercase tracking-wide">Start your own</h2>
             <p className="mt-2 text-sm leading-relaxed">
-              Run any route from here: a brand&apos;s logo, one from the gallery, or your own drawing. Send in your recording and it goes on your
-              profile. Only you see it, until you choose to make your PCRs public.
+              Run a route, add it to your profile, and go public when you feel like it.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href="/profile" className="pace-btn-primary px-6">
@@ -79,7 +78,7 @@ export default async function CommunityPage() {
           </section>
 
           <p className="mt-8 text-sm text-pace-muted">
-            Something missing, or something here that should not be? Email{" "}
+            See something that shouldn&apos;t be here? Email{" "}
             <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">
               hello@pacecasso.com
             </a>
