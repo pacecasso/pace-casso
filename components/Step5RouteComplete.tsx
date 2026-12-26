@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { canShareGpx, shareRouteFile } from "../lib/handOver";
+import { tcxCourse } from "../lib/turnCues";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnchorLocation, RouteLineString } from "./WorkflowController";
 import {
@@ -213,6 +215,26 @@ export default function Step5RouteComplete({
     );
     noteExport("pacecasso-route.geojson");
   }, [route, safeTurnCues, exportMetadata, noteExport]);
+
+  const [gpxShares, setGpxShares] = useState(false);
+  useEffect(() => setGpxShares(canShareGpx()), []);
+
+  const shareGpx = useCallback(async () => {
+    const gpx = exportRouteToGpx(route, safeTurnCues, shouldAppendStreetLabel, exportMetadata);
+    const how = await shareRouteFile(
+      new File([gpx], "pacecasso-route.gpx", { type: "application/gpx+xml" }),
+    );
+    if (how === "saved") noteExport("pacecasso-route.gpx");
+  }, [route, safeTurnCues, exportMetadata, noteExport]);
+
+  const downloadGarmin = useCallback(() => {
+    triggerDownload(
+      "pacecasso-route.tcx",
+      "application/vnd.garmin.tcx+xml",
+      tcxCourse(routeLine, "PaceCasso", runnerProfile.paceSecPerKm),
+    );
+    noteExport("pacecasso-route.tcx");
+  }, [routeLine, runnerProfile.paceSecPerKm, noteExport]);
 
   const downloadGpx = useCallback(() => {
     triggerDownload(
@@ -601,6 +623,37 @@ export default function Step5RouteComplete({
                     Garmin · Coros · Apple Watch · Suunto · most Strava imports
                   </span>
                 </button>
+                {/* same choices as a gallery route (Ralph, Dec 26: straight to a running app) */}
+                <div className="flex flex-wrap gap-2">
+                  {gpxShares ? (
+                    <button
+                      type="button"
+                      onClick={() => void shareGpx()}
+                      disabled={pathVertices < 2}
+                      className="pace-toolbar-btn flex flex-1 flex-col items-start gap-0.5 px-3 py-2 text-left disabled:opacity-40"
+                    >
+                      <span className="font-bebas text-[12px] tracking-[0.08em]">
+                        Share GPX
+                      </span>
+                      <span className="font-dm text-[10px] font-normal leading-snug text-pace-muted">
+                        Send it to your running app
+                      </span>
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={downloadGarmin}
+                    disabled={pathVertices < 2}
+                    className="pace-toolbar-btn flex flex-1 flex-col items-start gap-0.5 px-3 py-2 text-left disabled:opacity-40"
+                  >
+                    <span className="font-bebas text-[12px] tracking-[0.08em]">
+                      Garmin file
+                    </span>
+                    <span className="font-dm text-[10px] font-normal leading-snug text-pace-muted">
+                      Turn alerts on the watch
+                    </span>
+                  </button>
+                </div>
                 {exportHint ? (
                   <p
                     role="status"
