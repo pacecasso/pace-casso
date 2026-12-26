@@ -1,6 +1,7 @@
 /** Our pages elsewhere. public/landing.html has its own copy of these links in its footer. */
 export const SOCIAL_LINKS: { label: string; href: string }[] = [
   { label: "Instagram", href: "https://www.instagram.com/pacecasso/" },
+  { label: "Facebook", href: "https://www.facebook.com/pacecasso" },
 ];
 
 /** Handle for share copy (no @ required in env). */
