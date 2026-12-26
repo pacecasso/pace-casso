@@ -234,7 +234,7 @@ export default function RouteMapLayers({
 
   const lastIndex = points.length - 1;
   const closed =
-    points.length >= 3 &&
+    points.length >= 2 &&
     points[0]![0] === points[lastIndex]![0] &&
     points[0]![1] === points[lastIndex]![1];
 

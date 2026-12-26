@@ -4,8 +4,8 @@
  * Manual drawing, onthegomap-style: tap the map and each new leg follows
  * walkable streets from the last point. Drag a point to move it, drag the
  * line to bend it, right-click / long-press for per-point and per-leg
- * options, switch to the ruler for straight lines. Distance and run time
- * update live in the corner.
+ * options, or switch to Freehand and draw where there are no streets (parks,
+ * plazas). Distance and run time update live in the corner.
  *
  * The route is points + one mode per leg (lib/tapRoute); leg geometry lives
  * in a cache keyed by (from, to, mode), so undo/redo never refetches a leg
@@ -19,10 +19,12 @@ import { fetchMapboxWalkingDirectionsJson } from "../lib/mapboxClient";
 import {
   EMPTY_TAP_ROUTE,
   addPoint,
+  addStroke,
   assembleLegs,
   closeLoop,
   insertPoint,
   isClosedLoop,
+  isDrawn,
   joinLegs,
   legCount,
   lineLengthMeters,
@@ -33,11 +35,13 @@ import {
   removePoint,
   reverseRoute,
   setLegMode,
+  simplifyLine,
   type LatLng,
   type LegGeometry,
   type LegMode,
   type TapRouteState,
 } from "../lib/tapRoute";
+import { haversineMeters } from "../lib/haversine";
 import { useRunnerProfile } from "../lib/runnerProfile";
 import MapChunkFallback from "./MapChunkFallback";
 import MapStepSplitLayout from "./MapStepSplitLayout";
@@ -58,6 +62,8 @@ const StepTapRouteMap = dynamic(() => import("./StepTapRouteMap"), {
 });
 
 const HISTORY_LIMIT = 200;
+/** A freehand line this close (on screen) to a route end joins onto it. */
+const JOIN_PX = 26;
 
 async function routeWalkingLeg(from: LatLng, to: LatLng): Promise<LegGeometry> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -103,7 +109,7 @@ export default function StepTapRoute({
   const [route, setRoute] = useState<TapRouteState>(initialRoute ?? EMPTY_TAP_ROUTE);
   const [past, setPast] = useState<TapRouteState[]>([]);
   const [future, setFuture] = useState<TapRouteState[]>([]);
-  const [mode, setMode] = useState<LegMode>("streets");
+  const [mode, setMode] = useState<"streets" | "freehand">("streets");
   const [selected, setSelected] = useState<number | null>(null);
   const [menu, setMenu] = useState<RouteContextRequest | null>(null);
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -228,12 +234,34 @@ export default function StepTapRoute({
       // A click that only dismissed the menu must not also add a point.
       if (menu || Date.now() - menuClosedAtRef.current < 400) return;
       const oe = e.originalEvent;
-      // Ctrl / Cmd flips the mode for one leg (onthegomap's control-click).
+      // Ctrl / Cmd: one straight leg (onthegomap's control-click).
       const flip = Boolean(oe && (oe.ctrlKey || oe.metaKey));
-      const legMode: LegMode = flip ? (mode === "streets" ? "straight" : "streets") : mode;
+      const legMode: LegMode = flip ? "straight" : "streets";
       commit(addPoint(routeRef.current, at, legMode));
     },
-    [commit, menu, mode],
+    [commit, menu],
+  );
+
+  const handleStroke = useCallback(
+    (stroke: LatLng[], mpp: number) => {
+      commit(addStroke(routeRef.current, simplifyLine(stroke, Math.max(1, mpp * 1.5)), mpp * JOIN_PX));
+    },
+    [commit],
+  );
+
+  /** Freehand mode, a tap without drawing: a straight line to there. */
+  const handleFreehandTap = useCallback(
+    (at: LatLng, mpp: number) => {
+      if (Date.now() - menuClosedAtRef.current < 400) return;
+      const r = routeRef.current;
+      const nearStart = r.points.length > 0 && haversineMeters(r.points[0]!, at) <= mpp * JOIN_PX;
+      if (nearStart) {
+        if (r.points.length >= 3) commit(closeLoop(r, "straight"));
+        return;
+      }
+      commit(addPoint(r, at, "straight"));
+    },
+    [commit],
   );
 
   const handlePointClick = useCallback(
@@ -245,12 +273,12 @@ export default function StepTapRoute({
       }
       // Tapping the start closes the loop, like routing "back to here".
       if (index === 0 && r.points.length >= 3 && !isClosedLoop(r)) {
-        commit(closeLoop(r, mode));
+        commit(closeLoop(r, "streets"));
         return;
       }
       setSelected((s) => (s === index ? null : index));
     },
-    [commit, mode],
+    [commit],
   );
 
   const handlePointDragEnd = useCallback(
@@ -267,8 +295,8 @@ export default function StepTapRoute({
   );
 
   const handleLineDragInsert = useCallback(
-    (legIndex: number, _from: LatLng, to: LatLng) => {
-      commit(insertPoint(routeRef.current, legIndex, to));
+    (legIndex: number, from: LatLng, to: LatLng) => {
+      commit(insertPoint(routeRef.current, legIndex, to, from));
     },
     [commit],
   );
@@ -301,7 +329,7 @@ export default function StepTapRoute({
       } else if (k === "u") {
         toggleUnit();
       } else if (k === "r") {
-        setMode((m) => (m === "streets" ? "straight" : "streets"));
+        setMode((m) => (m === "streets" ? "freehand" : "streets"));
       } else if (k === "v") {
         commit(reverseRoute(routeRef.current));
       }
@@ -337,7 +365,7 @@ export default function StepTapRoute({
         items.push({
           label: "Route back to start",
           icon: Icons.loop,
-          onSelect: () => commit(closeLoop(routeRef.current, mode)),
+          onSelect: () => commit(closeLoop(routeRef.current, "streets")),
         });
       }
       items.push({
@@ -368,7 +396,7 @@ export default function StepTapRoute({
         onSelect: () => commit(setLegMode(routeRef.current, legIndex, "straight")),
       },
     ];
-  }, [menu, route, commit, mode]);
+  }, [menu, route, commit]);
 
   const closeMenu = useCallback(() => {
     menuClosedAtRef.current = Date.now();
@@ -400,7 +428,7 @@ export default function StepTapRoute({
               Draw your route
             </span>
             <span className="font-dm text-[11px] leading-snug text-pace-muted">
-              Tap the map. We follow the streets.
+              {mode === "freehand" ? "Drag on the map to draw." : "Tap the map. We follow the streets."}
             </span>
           </div>
           {/* a phone shows this panel above the map: with the tips open it left a
@@ -425,7 +453,10 @@ export default function StepTapRoute({
             </li>
             <li>
               <strong className="text-pace-ink">Follow streets</strong>{" "}keeps you on the roads.{" "}
-              <strong className="text-pace-ink">Straight line</strong>{" "}cuts right across, good for parks.
+              <strong className="text-pace-ink">Freehand</strong>{" "}goes wherever you draw, good for parks.
+            </li>
+            <li>
+              In Freehand, two fingers move the map. With a mouse, scroll to zoom.
             </li>
             <li>
               Tap the <span className="font-semibold text-green-700">green start</span>{" "}
@@ -438,7 +469,7 @@ export default function StepTapRoute({
             </p>
           ) : null}
           <p className="mt-3 hidden font-dm text-[10px] text-pace-muted lg:block">
-            Keys: Z undo · Y redo · Del remove point · R streets or straight · V reverse · F fit · U km/mi
+            Keys: Z undo · Y redo · Del remove point · R streets or freehand · V reverse · F fit · U km/mi
           </p>
           {onSwitchToSketch ? (
             <button
@@ -446,7 +477,7 @@ export default function StepTapRoute({
               onClick={onSwitchToSketch}
               className="pace-tap mt-3 block font-dm text-[11px] font-semibold text-pace-blue underline-offset-2 hover:underline max-lg:mt-1 max-lg:text-[13px]"
             >
-              Rather draw freehand?
+              Sketch a shape, then snap it to streets
             </button>
           ) : null}
         </>
@@ -462,7 +493,7 @@ export default function StepTapRoute({
             onClick={handleDone}
             className="pace-toolbar-btn-primary flex-1 px-3 py-2 font-bebas tracking-[0.08em] disabled:opacity-40"
           >
-            {pending ? "Routing…" : nPoints < 2 ? "Tap the map to start" : "Done — export →"}
+            {pending ? "Routing…" : nPoints < 2 ? (mode === "freehand" ? "Draw to start" : "Tap the map to start") : "Done — export →"}
           </button>
         </div>
       }
@@ -481,6 +512,9 @@ export default function StepTapRoute({
             onPointDragEnd={handlePointDragEnd}
             onLineDragInsert={handleLineDragInsert}
             onContextMenu={setMenu}
+            freehand={mode === "freehand"}
+            onStroke={handleStroke}
+            onFreehandTap={handleFreehandTap}
           />
 
           <MapPill className={`top-3 max-sm:left-2 ${railCollapsed ? "left-3 lg:left-[7.25rem]" : "left-3"}`}>
@@ -510,7 +544,7 @@ export default function StepTapRoute({
             </PillButton>
             <PillButton
               label="Close the loop"
-              onClick={() => commit(closeLoop(route, mode))}
+              onClick={() => commit(closeLoop(route, mode === "freehand" ? "straight" : "streets"))}
               disabled={nPoints < 3 || isClosedLoop(route)}
             >
               {Icons.loop}
@@ -532,12 +566,12 @@ export default function StepTapRoute({
             </PillButton>
             <PillButton
               words
-              label="Straight line"
+              label="Freehand"
               shortcut="R"
-              active={mode === "straight"}
-              onClick={() => setMode("straight")}
+              active={mode === "freehand"}
+              onClick={() => setMode("freehand")}
             >
-              {Icons.ruler}
+              {Icons.pencil}
             </PillButton>
           </MapPill>
 
@@ -566,9 +600,9 @@ export default function StepTapRoute({
             busy={pending}
           />
 
-          {nPoints === 0 ? (
+          {nPoints === 0 || (mode === "freehand" && !route.modes.some(isDrawn)) ? (
             <div className="pointer-events-none absolute left-1/2 top-16 z-[1000] whitespace-nowrap max-xl:top-[7.6rem] -translate-x-1/2 rounded-full bg-pace-ink/80 px-3 py-1.5 font-dm text-xs font-semibold text-white shadow">
-              Tap the map to place your start
+              {mode === "freehand" ? "Drag to draw your line" : "Tap the map to place your start"}
             </div>
           ) : null}
 

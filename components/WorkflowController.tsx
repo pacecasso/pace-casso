@@ -370,7 +370,7 @@ export default function WorkflowController() {
     ) {
       parts.push("Ready-made");
     } else if (sourceKind === "image") parts.push("Photo");
-    else if (sourceKind === "freehand") parts.push("Freehand");
+    else if (sourceKind === "freehand") parts.push("Your drawing");
     const routeForDistance = finalRoute ?? editedRoute ?? snappedRoute;
     const dm = routeForDistance ? safeRouteDistanceMeters(routeForDistance) : null;
     if (dm != null) {

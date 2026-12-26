@@ -1,7 +1,7 @@
 /**
  * Tap-to-route state, modelled on onthegomap.com: the route is a list of
  * tapped points plus one mode per leg ("streets" = walking directions,
- * "straight" = a ruler line). Leg geometry is NOT part of the state — it is
+ * "straight" = a ruler line, `{ drawn }` = a freehand line). Street geometry is NOT part of the state — it is
  * looked up in a cache keyed by (from, to, mode), so undo/redo snapshots are
  * tiny, and a routing fetch that resolves after an undo can never clobber
  * the newer state (it only fills the cache).
@@ -13,7 +13,13 @@
 import { haversineMeters } from "./haversine";
 
 export type LatLng = [number, number];
-export type LegMode = "streets" | "straight";
+/** A freehand leg: the drawn points between its two end points. */
+export type DrawnLeg = { drawn: LatLng[] };
+export type LegMode = "streets" | "straight" | DrawnLeg;
+
+export function isDrawn(m: LegMode | undefined): m is DrawnLeg {
+  return typeof m === "object";
+}
 
 export type TapRouteState = {
   points: LatLng[];
@@ -30,7 +36,7 @@ function k6(p: LatLng): string {
   return `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
 }
 
-export function legKey(a: LatLng, b: LatLng, mode: LegMode): string {
+export function legKey(a: LatLng, b: LatLng, mode: "streets" | "straight"): string {
   return `${mode}|${k6(a)}|${k6(b)}`;
 }
 
@@ -54,10 +60,70 @@ export function removeLastPoint(s: TapRouteState): TapRouteState {
   return { points: s.points.slice(0, -1), modes: s.modes.slice(0, -1) };
 }
 
+/** Drop points that sit within `tolM` of the line without them (Douglas-Peucker). */
+export function simplifyLine(line: LatLng[], tolM: number): LatLng[] {
+  if (line.length < 3) return line.slice();
+  const a = line[0]!;
+  const b = line[line.length - 1]!;
+  let far = 0;
+  let farM = -1;
+  for (let i = 1; i < line.length - 1; i++) {
+    const d = projectOntoLine([a, b], line[i]!)!.offM;
+    if (d > farM) {
+      farM = d;
+      far = i;
+    }
+  }
+  if (farM <= tolM) return [a, b];
+  return [
+    ...simplifyLine(line.slice(0, far + 1), tolM).slice(0, -1),
+    ...simplifyLine(line.slice(far), tolM),
+  ];
+}
+
+/**
+ * Add a freehand line. Started within `joinM` of the route's end it carries on
+ * from there; started further away, a streets leg links the two. Ended within
+ * `joinM` of the start it closes the loop.
+ */
+export function addStroke(
+  s: TapRouteState,
+  stroke: LatLng[],
+  joinM: number,
+): TapRouteState {
+  if (stroke.length < 2 || lineLengthMeters(stroke) < 1) return s;
+  let base = s;
+  let mid = stroke.slice(1, -1);
+  if (!s.points.length) base = { points: [stroke[0]!], modes: [] };
+  else if (haversineMeters(s.points[s.points.length - 1]!, stroke[0]!) > joinM) {
+    base = addPoint(s, stroke[0]!, "streets");
+  }
+  let end = stroke[stroke.length - 1]!;
+  const start = base.points[0]!;
+  const total = haversineMeters(base.points[base.points.length - 1]!, stroke[0]!) + lineLengthMeters(stroke);
+  if (haversineMeters(start, end) <= joinM && total > joinM * 3) end = start;
+  mid = mid.filter((p) => haversineMeters(p, end) >= 1);
+  return { points: [...base.points, end], modes: [...base.modes, { drawn: mid }] };
+}
+
+/** Bend a freehand line so it still meets its end points after they move. */
+function bend(drawn: LatLng[], a: LatLng, b: LatLng, a2: LatLng, b2: LatLng): LatLng[] {
+  const cum = cumulativeMeters([a, ...drawn, b]);
+  const total = cum[cum.length - 1]! || 1;
+  return drawn.map((p, i) => {
+    const t = cum[i + 1]! / total;
+    return [
+      p[0] + (1 - t) * (a2[0] - a[0]) + t * (b2[0] - b[0]),
+      p[1] + (1 - t) * (a2[1] - a[1]) + t * (b2[1] - b[1]),
+    ];
+  });
+}
+
 /**
  * Remove a point. A middle point's two legs become one leg between its
  * neighbours; it keeps the incoming leg's mode, so a ruler section stays a
- * ruler section.
+ * ruler section. Two freehand legs become one freehand leg; a freehand leg next
+ * to another kind gives way to it, since its line would no longer end there.
  */
 export function removePoint(s: TapRouteState, i: number): TapRouteState {
   const n = s.points.length;
@@ -65,7 +131,13 @@ export function removePoint(s: TapRouteState, i: number): TapRouteState {
   if (i === n - 1) return removeLastPoint(s);
   if (i === 0) return { points: s.points.slice(1), modes: s.modes.slice(1) };
   const modes = s.modes.slice();
-  modes.splice(i, 1);
+  const [into, outOf] = [modes[i - 1]!, modes[i]!];
+  const merged: LegMode = !isDrawn(into)
+    ? into
+    : isDrawn(outOf)
+      ? { drawn: [...into.drawn, s.points[i]!, ...outOf.drawn] }
+      : outOf;
+  modes.splice(i - 1, 2, merged);
   return { points: s.points.filter((_, j) => j !== i), modes };
 }
 
@@ -73,21 +145,44 @@ export function movePoint(s: TapRouteState, i: number, p: LatLng): TapRouteState
   if (i < 0 || i >= s.points.length) return s;
   const points = s.points.slice();
   points[i] = p;
-  return { points, modes: s.modes };
+  const modes = s.modes.map((m, leg) =>
+    isDrawn(m) && (leg === i || leg === i - 1)
+      ? { drawn: bend(m.drawn, s.points[leg]!, s.points[leg + 1]!, points[leg]!, points[leg + 1]!) }
+      : m,
+  );
+  return { points, modes };
 }
 
-/** Insert a point inside leg `legIndex`; both halves inherit that leg's mode. */
+/**
+ * Insert a point inside leg `legIndex`; both halves inherit that leg's mode.
+ * `from` is where the line was grabbed, if it was then dragged to `p`.
+ */
 export function insertPoint(
   s: TapRouteState,
   legIndex: number,
   p: LatLng,
+  from: LatLng = p,
 ): TapRouteState {
   if (legIndex < 0 || legIndex >= legCount(s)) return s;
   const mode = s.modes[legIndex]!;
   const points = s.points.slice();
   points.splice(legIndex + 1, 0, p);
   const modes = s.modes.slice();
-  modes.splice(legIndex, 0, mode);
+  if (isDrawn(mode)) {
+    const a = s.points[legIndex]!;
+    const b = s.points[legIndex + 1]!;
+    const cut = projectOntoLine([a, ...mode.drawn, b], from)!;
+    const before = mode.drawn.slice(0, cut.segIndex);
+    const after = mode.drawn.slice(cut.segIndex);
+    modes.splice(
+      legIndex,
+      1,
+      { drawn: bend(before, a, cut.point, a, p) },
+      { drawn: bend(after, cut.point, b, p, b) },
+    );
+  } else {
+    modes.splice(legIndex, 0, mode);
+  }
   return { points, modes };
 }
 
@@ -98,13 +193,21 @@ export function setLegMode(
 ): TapRouteState {
   if (legIndex < 0 || legIndex >= legCount(s)) return s;
   if (s.modes[legIndex] === mode) return s;
+  // A drawn loop starts and ends in one spot: no street route in that.
+  if (haversineMeters(s.points[legIndex]!, s.points[legIndex + 1]!) < 1) return s;
   const modes = s.modes.slice();
   modes[legIndex] = mode;
   return { points: s.points, modes };
 }
 
+function reversedModes(modes: LegMode[]): LegMode[] {
+  return modes
+    .map((m) => (isDrawn(m) ? { drawn: m.drawn.slice().reverse() } : m))
+    .reverse();
+}
+
 export function reverseRoute(s: TapRouteState): TapRouteState {
-  return { points: s.points.slice().reverse(), modes: s.modes.slice().reverse() };
+  return { points: s.points.slice().reverse(), modes: reversedModes(s.modes) };
 }
 
 /** Run back the way you came: append the route mirrored (onthegomap "out & back"). */
@@ -113,7 +216,7 @@ export function outAndBack(s: TapRouteState): TapRouteState {
   const back = s.points.slice(0, -1).reverse();
   return {
     points: [...s.points, ...back],
-    modes: [...s.modes, ...s.modes.slice().reverse()],
+    modes: [...s.modes, ...reversedModes(s.modes)],
   };
 }
 
@@ -127,7 +230,7 @@ export function closeLoop(s: TapRouteState, mode: LegMode): TapRouteState {
 }
 
 export function isClosedLoop(s: TapRouteState): boolean {
-  if (s.points.length < 3) return false;
+  if (s.points.length < 2 || (s.points.length === 2 && !isDrawn(s.modes[0]))) return false;
   return haversineMeters(s.points[0]!, s.points[s.points.length - 1]!) < 1;
 }
 
@@ -167,6 +270,10 @@ export function assembleLegs(
     const mode = s.modes[i] ?? "streets";
     if (mode === "straight") {
       legs.push({ coords: straightLeg(a, b), mode, pending: false, fallback: false });
+      continue;
+    }
+    if (isDrawn(mode)) {
+      legs.push({ coords: [a, ...mode.drawn, b], mode, pending: false, fallback: false });
       continue;
     }
     const hit = cache.get(legKey(a, b, mode));

@@ -13,6 +13,7 @@ import type { LatLngExpression, LeafletMouseEvent } from "leaflet";
 import { OSM_TILE_ATTRIBUTION, OSM_TILE_URL } from "../lib/mapAttribution";
 import { useLeafletContainerId } from "../lib/useLeafletContainerId";
 import LeafletInvalidateOnResize from "./LeafletInvalidateOnResize";
+import FreehandPenLayer from "./FreehandPenLayer";
 import RouteMapLayers, {
   type RouteContextRequest,
   type RouteMapLeg,
@@ -58,6 +59,10 @@ export type StepTapRouteMapProps = {
   onPointDragEnd: (index: number, to: LatLng) => void;
   onLineDragInsert: (legIndex: number, from: LatLng, to: LatLng) => void;
   onContextMenu: (req: RouteContextRequest) => void;
+  /** Freehand mode: dragging draws instead of moving the map. */
+  freehand: boolean;
+  onStroke: (stroke: LatLng[], metersPerPixel: number) => void;
+  onFreehandTap: (at: LatLng, metersPerPixel: number) => void;
 };
 
 export default function StepTapRouteMap({
@@ -73,6 +78,9 @@ export default function StepTapRouteMap({
   onPointDragEnd,
   onLineDragInsert,
   onContextMenu,
+  freehand,
+  onStroke,
+  onFreehandTap,
 }: StepTapRouteMapProps) {
   const leafletId = useLeafletContainerId();
   return (
@@ -88,6 +96,7 @@ export default function StepTapRouteMap({
       <MapReady onMap={onMapReady} />
       <LeafletInvalidateOnResize />
       <ClickHandler onClick={onMapClick} />
+      {freehand ? <FreehandPenLayer onStroke={onStroke} onTap={onFreehandTap} /> : null}
       <TileLayer attribution={OSM_TILE_ATTRIBUTION} url={OSM_TILE_URL} />
       <RouteMapLayers
         legs={legs}

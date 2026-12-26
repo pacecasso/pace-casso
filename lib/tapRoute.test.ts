@@ -2,6 +2,7 @@ import assert from "node:assert";
 import {
   EMPTY_TAP_ROUTE,
   addPoint,
+  addStroke,
   assembleLegs,
   closeLoop,
   distanceMarkers,
@@ -19,6 +20,7 @@ import {
   removePoint,
   reverseRoute,
   setLegMode,
+  simplifyLine,
   type LatLng,
   type LegGeometry,
 } from "./tapRoute";
@@ -110,5 +112,37 @@ assert.ok(pr.offM > 400 && pr.offM < 700);
 assert.strictEqual(legIndexAtAlong(legs, pr.alongM), 1);
 assert.strictEqual(legIndexAtAlong(legs, 0), 0);
 assert.strictEqual(legIndexAtAlong(legs, total + 50), 2);
+
+// freehand: a drawn line is ONE leg, whatever its shape
+const geom = (st: typeof s) => joinLegs(assembleLegs(st, new Map()));
+const S1: LatLng = [40.755, -73.992];
+const S2: LatLng = [40.758, -73.985];
+const pen = addStroke({ points: [A], modes: [] }, [[40.7501, -73.99], S1, S2, B], 30);
+assert.deepStrictEqual(pen.points, [A, B], "joins the route's end, one new point");
+assert.deepStrictEqual(geom(pen), [A, S1, S2, B]);
+assert.strictEqual(missingStreetLegs(pen, new Map()).length, 0);
+assert.deepStrictEqual(geom(reverseRoute(pen)), [B, S2, S1, A]);
+assert.deepStrictEqual(geom(outAndBack(pen)), [A, S1, S2, B, S2, S1, A]);
+assert.deepStrictEqual(removeLastPoint(pen), { points: [A], modes: [] });
+assert.deepStrictEqual(addStroke(EMPTY_TAP_ROUTE, [A, S1, B], 30).points, [A, B]);
+// started far from the end: streets link the two
+assert.deepStrictEqual(addStroke({ points: [D], modes: [] }, [A, S1, B], 30).modes, ["streets", { drawn: [S1] }]);
+// ending near the start closes the loop, even as a single leg
+const ring = addStroke(EMPTY_TAP_ROUTE, [A, B, C, D, [40.7501, -73.99]], 30);
+assert.ok(isClosedLoop(ring));
+assert.strictEqual(setLegMode(ring, 0, "streets"), ring, "no street route from a spot to itself");
+assert.strictEqual(closeLoop(ring, "streets"), ring);
+// moving an end bends the line; the far end stays put
+const bent = geom(movePoint(pen, 1, C));
+assert.deepStrictEqual([bent[0], bent[bent.length - 1], bent.length], [A, C, 4]);
+// splitting keeps the shape; removing the split point joins it again
+const cutAt: LatLng = [(S1[0] + S2[0]) / 2, (S1[1] + S2[1]) / 2];
+const split = insertPoint(pen, 0, cutAt);
+assert.strictEqual(split.points.length, 3);
+assert.ok(Math.abs(lineLengthMeters(geom(split)) - lineLengthMeters(geom(pen))) < 1);
+assert.deepStrictEqual(geom(removePoint(split, 1)), geom(split));
+assert.deepStrictEqual(removePoint(addPoint(pen, C, "streets"), 1).modes, ["streets"]);
+// simplify: wobble goes, corners stay
+assert.deepStrictEqual(simplifyLine([A, [40.755, -73.990001], B, C], 2), [A, B, C]);
 
 console.log("tapRoute tests passed");
