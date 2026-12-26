@@ -20,12 +20,14 @@ const CARDS: { id: keyof typeof routes; title: string; icon: string; place: stri
   { id: "draw-gas-manhattan", brand: "Gas Digital", title: "GAS Downtown", icon: "⛽", place: "Nolita & the Lower East Side", blurb: "Three big letters between Houston Street and Broome." },
   { id: "draw-gas", brand: "Gas Digital", title: "GAS Brooklyn", icon: "⛽", place: "East Flatbush, Brooklyn", blurb: "The same letters on a square street grid. Short enough for a lunch run." },
   { id: "draw-gas-digital", brand: "Gas Digital", title: "Gas Digital", icon: "🎧", place: "Downtown Manhattan", blurb: "The whole logo: the pump, the hose and the man in headphones." },
-  { id: "draw-apple", brand: "Apple", title: "Apple", icon: "🍎", place: "Greenwich Village to the Lower East Side", blurb: "Bite on the right and a leaf on top." },
-  { id: "draw-nike", brand: "Nike", title: "Nike", icon: "👟", place: "Bed-Stuy, Bushwick & Ridgewood", blurb: "One long swoosh from Brooklyn up into Queens." },
+  { id: "draw-apple-short", brand: "Apple", title: "Apple", icon: "🍎", place: "Greenwich Village to Chinatown", blurb: "Bite on the right and a leaf on top. Starts and ends at the same corner." },
+  { id: "draw-apple", brand: "Apple", title: "Apple, the long one", icon: "🍎", place: "Greenwich Village to the Lower East Side", blurb: "Bite on the right and a leaf on top." },
+  { id: "draw-nike-short", brand: "Nike", title: "Nike", icon: "👟", place: "Bushwick, Brooklyn", blurb: "The whole swoosh, short enough for a weekday run." },
+  { id: "draw-nike", brand: "Nike", title: "Nike, the long one", icon: "👟", place: "Bed-Stuy, Bushwick & Ridgewood", blurb: "One long swoosh from Brooklyn up into Queens." },
   { id: "draw-mcdonalds", brand: "McDonald's", title: "McDonald's", icon: "🍟", place: "Jackson Heights & East Elmhurst, Queens", blurb: "The arches, standing on the avenues of Queens." },
   { id: "draw-strava", brand: "Strava", title: "Strava", icon: "🔺", place: "Astoria to Elmhurst, Queens", blurb: "Both peaks, the big one up and the small one down." },
   { id: "draw-chanel", brand: "Chanel", title: "Chanel", icon: "🖤", place: "Greenwich Village to Chinatown", blurb: "Two Cs, back to back, across downtown Manhattan." },
-  { id: "draw-mitsubishi", brand: "Mitsubishi", title: "Mitsubishi", icon: "♦️", place: "Chelsea to the East Village", blurb: "Three diamonds that meet near Gramercy. The shortest of the big names." },
+  { id: "draw-mitsubishi", brand: "Mitsubishi", title: "Mitsubishi", icon: "♦️", place: "Chelsea to the East Village", blurb: "Three diamonds that meet near Gramercy." },
 ];
 
 export const DRAW_GALLERY_RUNS: CuratedRun[] = CARDS.map(({ id, title, icon, place, blurb, brand }) => {
