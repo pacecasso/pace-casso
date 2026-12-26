@@ -163,11 +163,16 @@ export default function WorkflowController() {
   const [draftHydrated, setDraftHydrated] = useState(false);
   /** DRAW pressed with a picked shape saved: leave it saved until they really draw. */
   const keepSavedShapeRef = useRef(false);
+  const startedRef = useRef(false);
   const [showCreateIntro, setShowCreateIntro] = useState(false);
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
 
 
   useLayoutEffect(() => {
+    // Once only: React's development mode runs this twice, and by the second
+    // time ?draw=1 is gone from the address, so the old shape came back.
+    if (startedRef.current) return;
+    startedRef.current = true;
     const saved = loadCreateDraft();
     // ?draw=1 is the DRAW button (?new=1 in older links); a plain reload
     // reopens exactly what was on screen.
