@@ -7,6 +7,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import type { CardReward } from "../lib/rewardCampaigns";
 import { formatDistance } from "../lib/distance";
+import { useEditedRoutes } from "../lib/editedRoutes";
+import { canShareGpx, saveFile, shareRouteFile } from "../lib/handOver";
+import { routeFile } from "../lib/routeFile";
 
 const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
   ssr: false,
@@ -16,6 +19,8 @@ const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
     </div>
   ),
 });
+
+const RouteEditor = dynamic(() => import("./RouteEditor"), { ssr: false });
 
 const REWARD_LABEL: Record<CardReward["status"], string> = {
   live: "Run it and earn",
@@ -31,8 +36,17 @@ const REWARD_LABEL: Record<CardReward["status"], string> = {
 export default function CuratedRunCard({ run, reward }: { run: CuratedRun; reward?: CardReward }) {
   const [open, setOpen] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
+  /** this person's own version of the route, when they changed it */
+  const [edited, keepEdit] = useEditedRoutes();
+  const [editing, setEditing] = useState(false);
+  const [gpxShares, setGpxShares] = useState(false);
+  useEffect(() => setGpxShares(canShareGpx()), []);
+  const mine = edited(run.id);
+  const file = (kind: "gpx" | "tcx") => routeFile(mine?.points ?? run.coords, run.title, mine?.km ?? run.distanceKm, kind);
   // the older routes carry their distance inside `area`: "Midtown · 16.4 km, one continuous line"
   const facts = `${run.area.replace(/ · [\d.]+ km, one continuous line$/, "")} · ${formatDistance(run.distanceKm, "km")}`;
+
+  const gpxButton = `pace-btn-primary px-5 py-2 text-xs ${gpxShares ? "" : "max-sm:col-span-2"}`;
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -113,8 +127,8 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                   {run.title}
                 </h3>
                 <p className="mt-0.5 truncate font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-                  {facts}
-                  {run.fromDraw ? "" : " · verified walkable"}
+                  {mine ? `With your changes · ${formatDistance(mine.km, "km")}` : facts}
+                  {run.fromDraw || mine ? "" : " · verified walkable"}
                 </p>
               </div>
               <button
@@ -129,11 +143,11 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
             </div>
             <div className="h-[min(55dvh,460px)] min-h-[320px] p-3">
               <Step5PreviewMap
-                routeLine={run.coords}
+                routeLine={mine?.points ?? run.coords}
                 originalArt={[]}
                 showOriginalArt={false}
                 slim={run.fromDraw}
-                showEndpoints={run.fromDraw}
+                showEndpoints={run.fromDraw || Boolean(mine)}
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-pace-line px-4 py-3">
@@ -148,33 +162,59 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                 <Link href={reward && reward.status !== "example" ? "/rewards" : "/profile"} className="text-pace-blue underline underline-offset-2">
                   {reward && reward.status !== "example" ? "Ran it? Upload your run" : "Add a run"}
                 </Link>
+                {mine ? (
+                  <>
+                    {" "}
+                    <button type="button" onClick={() => keepEdit(run.id, null)} className="text-pace-blue underline underline-offset-2">
+                      Take my changes off
+                    </button>
+                  </>
+                ) : null}
               </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={close}
-                  className="rounded border-2 border-pace-line bg-pace-white px-4 py-2 font-bebas text-xs tracking-[0.14em] text-pace-muted transition hover:border-pace-ink hover:text-pace-ink"
-                >
-                  Close
+              {/* two by two on a phone, one row beside the text on anything wider */}
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                <button type="button" onClick={() => setEditing(true)} className="pace-btn-ghost pace-btn-ghost--sm">
+                  Edit route
                 </button>
-                <a
-                  href={`/api/curated-gpx/${run.id}?for=garmin`}
-                  download
-                  className="pace-btn-ghost pace-btn-ghost--sm"
-                >
-                  Garmin file
-                </a>
-                <a
-                  href={`/api/curated-gpx/${run.id}`}
-                  download
-                  className="pace-btn-primary px-5 py-2 text-xs"
-                >
-                  Download GPX
-                </a>
+                {mine ? (
+                  <button type="button" onClick={() => saveFile(file("tcx"))} className="pace-btn-ghost pace-btn-ghost--sm">
+                    Garmin file
+                  </button>
+                ) : (
+                  <a href={`/api/curated-gpx/${run.id}?for=garmin`} download className="pace-btn-ghost pace-btn-ghost--sm">
+                    Garmin file
+                  </a>
+                )}
+                {mine ? (
+                  <button type="button" onClick={() => saveFile(file("gpx"))} className={gpxButton}>
+                    Download GPX
+                  </button>
+                ) : (
+                  <a href={`/api/curated-gpx/${run.id}`} download className={gpxButton}>
+                    Download GPX
+                  </a>
+                )}
+                {gpxShares ? (
+                  <button type="button" onClick={() => void shareRouteFile(file("gpx"))} className="pace-btn-primary px-5 py-2 text-xs">
+                    Share GPX
+                  </button>
+                ) : null}
               </div>
             </div>
           </div>
         </div>
+      ) : null}
+      {editing ? (
+        <RouteEditor
+          points={mine?.points ?? run.coords}
+          title={run.title}
+          earns={Boolean(reward && reward.status !== "example")}
+          onDone={(points) => {
+            keepEdit(run.id, points);
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
       ) : null}
     </>
   );

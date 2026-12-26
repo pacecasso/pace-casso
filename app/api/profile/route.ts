@@ -3,6 +3,7 @@ import { addOptions, addPasskey, signIn, signInOptions, siteOf } from "../../../
 import { sessionCookie, sessionToken, tooMany } from "../../../lib/profileRequest";
 import { cleanEmail, cleanPoints } from "../../../lib/rewards";
 import { loadDrawJob } from "../../../lib/drawJob";
+import { cleanLine, sameDrawing } from "../../../lib/routeEdit";
 import {
   addFriend,
   addRun,
@@ -139,7 +140,10 @@ export async function POST(req: Request) {
         const job = typeof body.job === "string" && /^[0-9a-f]{32}$/.test(body.job) ? await loadDrawJob(body.job) : null;
         const route = job?.status === "done" && Number.isInteger(body.index) ? job.routes[body.index as number] : undefined;
         if (!route) return no("We could not find that drawing any more. Drawings are kept for 60 days.", 404);
-        return (await saveOwnRoute(store, user, `${body.job}-${body.index}`, title, route.points)) === "saved" ? json({ ok: true }) : no("You have 50 saved routes. Remove one first.", 400);
+        // points: the drawing with this person's own changes (Edit route)
+        const edited = body.points === undefined ? null : cleanLine(body.points);
+        if (body.points !== undefined && !(edited && sameDrawing(route.points, edited))) return no("We could not read your changes to this route. Open the drawing and edit it again.", 400);
+        return (await saveOwnRoute(store, user, `${body.job}-${body.index}`, title, edited ?? route.points)) === "saved" ? json({ ok: true }) : no("You have 50 saved routes. Remove one first.", 400);
       }
       case "remove-route":
         if (typeof body.id === "string") await removeOwnRoute(store, user, body.id);

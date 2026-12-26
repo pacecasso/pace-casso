@@ -1,7 +1,9 @@
 import assert from "node:assert";
+import { rmSync } from "node:fs";
 import { GET, POST } from "../app/api/profile/route";
 import { POST as CLAIM } from "../app/api/rewards/claim/route";
 import { kv, memoryKv } from "./kv";
+import { newDrawJobId, saveDrawJob, type DrawJob } from "./drawJob";
 import { siteOf } from "./passkeys";
 import { ALL_RUNS } from "./allRuns";
 import { checkRun } from "./runCheck";
@@ -40,7 +42,7 @@ function browser(origin: string | null = "http://localhost:3000") {
   };
   return {
     post: async (body: unknown) => read(await POST(new Request("http://local.test/api/profile", { method: "POST", headers: headers(), body: JSON.stringify(body) }))),
-    me: async () => (await read(await GET(new Request("http://local.test/api/profile", { headers: headers() })))).body as unknown as { user: { name: string } | null; runs: { reward?: { code: string }; title: string }[] },
+    me: async () => (await read(await GET(new Request("http://local.test/api/profile", { headers: headers() })))).body as unknown as { user: { name: string } | null; runs: { reward?: { code: string }; title: string }[]; routes: { title: string; points: LatLng[] }[] },
     claim: async (body: unknown) => (await CLAIM(new Request("http://local.test/api/rewards/claim", { method: "POST", headers: headers(), body: JSON.stringify(body) }))).json(),
     cookie: () => cookie,
   };
@@ -181,6 +183,20 @@ async function main() {
   await owner.post({ do: "show", shown: true });
   assert.strictEqual((await about(owner)).slug, slug, "the same address again");
   assert.strictEqual((await owner.post({ do: "save-route", job: "0".repeat(32), index: 0, title: "x" })).status, 404);
+  // a drawing with this person's own changes (Edit route, Dec 26)
+  process.env.ROUTE_JOB_SECRET ??= "only for this test";
+  const job = newDrawJobId();
+  const drawn = [[40.72, -73.99], [40.73, -73.99], [40.73, -73.98], [40.72, -73.98], [40.72, -73.99]] as LatLng[];
+  await saveDrawJob({ kind: "draw", id: job, status: "done", routes: [{ km: 3.9, points: drawn }] } as unknown as DrawJob);
+  const altered = [...drawn.slice(1), drawn[1]];
+  const ask = { do: "save-route", job, index: 0, title: "My square" };
+  assert.strictEqual((await owner.post({ ...ask, points: altered })).status, 200);
+  assert.deepStrictEqual((await owner.me()).routes.find((r) => r.title === "My square")?.points, altered, "saved as changed");
+  for (const bad of ["x", [[1, 2]], drawn.map(([a, b]) => [a + 1, b]), [["a", 1], [2, 3]], null])
+    assert.strictEqual((await owner.post({ ...ask, points: bad })).status, 400, "not this drawing");
+  assert.strictEqual((await owner.post(ask)).status, 200);
+  assert.deepStrictEqual((await owner.me()).routes.filter((r) => r.title === "My square").map((r) => r.points), [drawn], "one copy, the original again");
+  rmSync(`.route-jobs/${job}.bin`, { force: true });
 
   // signed out everywhere but here
   const back = (await owner.post({ do: "make-link" })).body as unknown as { link: string };

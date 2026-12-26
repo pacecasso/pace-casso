@@ -6,7 +6,9 @@ import type { AddRunResult, OwnRoute, SavedRun } from "../lib/profiles";
 import { packRun, readRunFile } from "../lib/runFile";
 import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import { formatDistance } from "../lib/runnerProfile";
-import { gpxWithCues, tcxCourse } from "../lib/turnCues";
+import { editedPoints } from "../lib/editedRoutes";
+import { canShareGpx, saveFile, shareRouteFile } from "../lib/handOver";
+import { routeFile } from "../lib/routeFile";
 import PcrCard, { Avatar } from "./PcrCard";
 import SharePcr from "./SharePcr";
 import ProfileForm, { type Details } from "./ProfileForm";
@@ -69,15 +71,7 @@ function PrivateLink({ link, forWhom }: { link: string; forWhom: string }) {
   );
 }
 
-function downloadRoute(r: OwnRoute, kind: "gpx" | "tcx") {
-  const text = kind === "gpx" ? gpxWithCues(r.points, r.title) : tcxCourse(r.points, r.title, 360);
-  const url = URL.createObjectURL(new Blob([text], { type: kind === "gpx" ? "application/gpx+xml" : "application/vnd.garmin.tcx+xml" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `pacecasso-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "route"}-${r.km}km.${kind}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+const fileOf = (r: OwnRoute, kind: "gpx" | "tcx") => routeFile(r.points, r.title, r.km, kind);
 
 export default function ProfilePanel({ routes }: { routes: { id: string; title: string; km: number }[] }) {
   const [me, setMe] = useState<Me | null>(null);
@@ -87,6 +81,8 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState<{ job: string; index: number } | null>(null);
   const [saveTitle, setSaveTitle] = useState("");
+  const [gpxShares, setGpxShares] = useState(false);
+  useEffect(() => setGpxShares(canShareGpx()), []);
   const [copied, setCopied] = useState(false);
   const [opening, setOpening] = useState<{ token: string; name: string; mine: boolean } | null>(null);
   const [myLink, setMyLink] = useState<string | null>(null);
@@ -356,7 +352,8 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           <form
             className="mt-3"
             onSubmit={submit(async () => {
-              await ask({ do: "save-route", ...saving, title: saveTitle });
+              // their own version of it, when they changed it on the drawing page
+              await ask({ do: "save-route", ...saving, title: saveTitle, points: editedPoints(`${saving.job}-${saving.index}`) ?? undefined });
               setSaving(null);
               setSaveTitle("");
               window.history.replaceState(null, "", window.location.pathname);
@@ -481,12 +478,17 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                   <span className="text-pace-muted">{formatDistance(r.km, "km")}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className={ghost} onClick={() => downloadRoute(r, "gpx")}>
+                  <button type="button" className={ghost} onClick={() => saveFile(fileOf(r, "gpx"))}>
                     Download GPX
                   </button>
-                  <button type="button" className={ghost} onClick={() => downloadRoute(r, "tcx")}>
+                  <button type="button" className={ghost} onClick={() => saveFile(fileOf(r, "tcx"))}>
                     Garmin file
                   </button>
+                  {gpxShares ? (
+                    <button type="button" className={ghost} onClick={() => void shareRouteFile(fileOf(r, "gpx"))}>
+                      Share GPX
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     disabled={busy}

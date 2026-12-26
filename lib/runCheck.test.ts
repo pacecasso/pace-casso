@@ -1,6 +1,9 @@
 import assert from "node:assert";
 import { checkRun, parseRun, type RunPoint } from "./runCheck";
+import galleryRoutes from "./data/draw-gallery-routes.json";
+import { isLoop, moveStart, part } from "./routeEdit";
 import { RUN_TEST_ROUTE as PARK } from "./runTestRoute";
+import { lineLengthMeters } from "./tapRoute";
 import { gpxWithCues, tcxCourse, type LatLng } from "./turnCues";
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
@@ -125,6 +128,24 @@ assert.strictEqual(checkRun(open, record([loop[0], loop[3], loop[2]]), NOW).ok, 
 const strava = `<?xml version="1.0"?><gpx creator="StravaGPX"><metadata><time>2026-12-27T15:00:00Z</time></metadata><trk><name>Run</name><trkseg>
 <trkpt lat="40.7277500" lon="-73.9821600"><ele>9.8</ele><time>2026-12-27T15:00:00Z</time><extensions><gpxtpx:hr>140</gpxtpx:hr></extensions></trkpt>
 <trkpt lon='-73.98200' lat='40.72770'><time>2026-12-27T15:00:04.500Z</time></trkpt></trkseg></trk></gpx>`;
+// Dec 26: people may move the start of a loop, and the run then begins there. A line with two ends stays as it is.
+for (const id of ["draw-apple-short", "draw-chanel", "draw-gas-digital"] as const) {
+  const line = galleryRoutes[id] as LatLng[];
+  const looped = isLoop(line);
+  const spots = id === "draw-gas-digital" ? [0.4] : [0.12, 0.37, 0.61, 0.88];
+  for (const share of spots) {
+    const began = Date.now();
+    const other = moveStart(line, lineLengthMeters(line) * share).line;
+    const good = checkRun({ points: line }, record(other, { wander: 5 }), NOW);
+    assert.ok(good.ok, `${id} from ${share}: ${good.problems} ${good.covered} ${good.longestMissM}`);
+    if (looped) {
+      const total = lineLengthMeters(other);
+      const short = checkRun({ points: line }, record(part(other, 0, total - 400), { wander: 5 }), NOW);
+      assert.ok(!short.ok, `${id} from ${share}: stopping 400 m early is not the whole logo`);
+    }
+    assert.ok(Date.now() - began < 15_000, `${id} took ${Date.now() - began} ms`);
+  }
+}
 assert.deepStrictEqual(parseRun(strava), [
   { lat: 40.72775, lng: -73.98216, t: T0 },
   { lat: 40.7277, lng: -73.982, t: T0 + 4500 },

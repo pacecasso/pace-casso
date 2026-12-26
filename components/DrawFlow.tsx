@@ -6,9 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, KM_PER_MI, useRunnerProfile, withMiles, type DistanceUnit } from "../lib/runnerProfile";
-import { handOver, onTouchScreen } from "../lib/handOver";
+import { canShareGpx, handOver, onTouchScreen, saveFile, shareRouteFile } from "../lib/handOver";
 import { drawShareImage } from "../lib/shareImage";
-import { gpxWithCues, tcxCourse } from "../lib/turnCues";
+import { fileSlug, routeFile } from "../lib/routeFile";
+import { useEditedRoutes } from "../lib/editedRoutes";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
 import WaitBar from "./WaitBar";
 
@@ -20,6 +21,8 @@ const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
     </div>
   ),
 });
+
+const RouteEditor = dynamic(() => import("./RouteEditor"), { ssr: false });
 
 /** score: the engine's 0..1 match with the drawing (jobs since Nov 9); the page sorts by it */
 type Route = {
@@ -267,36 +270,7 @@ function resultsIntro(routes: Route[], goal: Goal | null = null, asked = ""): st
   return parts.join(" ");
 }
 
-/** a card's title as part of a file name: "Match #3" -> "match-3" */
-const fileSlug = (title: string) =>
-  title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-/**
- * title: the card's title, so the file is named as the card is (Nov 24 review 6:
- * the card "Match #3" saved as "option-4").
- * Returns the file's name, which the card then shows: the browser saves it
- * without a word, and the Nov 11 reviewer could not tell the click had worked.
- *
- * The GPX carries a waypoint at every turn (Ralph, Dec 24). "tcx" is the same
- * route as a Garmin course, whose turn points a Garmin watch alerts on; its
- * times are made up from the runner's pace.
- */
-function download(route: Route, title: string, kind: "gpx" | "tcx" = "gpx", paceSecPerKm = 360): string {
-  const name = `PaceCasso ${title.toLowerCase()}`;
-  const blob =
-    kind === "tcx"
-      ? new Blob([tcxCourse(route.points, name, paceSecPerKm)], { type: "application/vnd.garmin.tcx+xml" })
-      : new Blob([gpxWithCues(route.points, name)], { type: "application/gpx+xml" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `pacecasso-${fileSlug(title)}-${route.km.toFixed(1)}km.${kind}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  return a.download;
-}
+const gpxOf = (route: Route, title: string) => routeFile(route.points, title, route.km, "gpx", undefined, `PaceCasso ${title.toLowerCase()}`);
 
 /**
  * The share picture: the upload beside its route, as a PNG (lib/handOver.ts).
@@ -348,6 +322,11 @@ export default function DrawFlow() {
   const askOk = Number.isFinite(askKm) && askKm >= ASK_MIN_KM && askKm <= ASK_MAX_KM;
   /** the file last saved (GPX or share picture), and the card (delivered index) it came from */
   const [saved, setSaved] = useState<{ index: number; name: string; kind: "gpx" | "tcx" | "picture" | "shared"; phone: boolean } | null>(null);
+  /** routes this person changed, and the card being changed now */
+  const [edited, keepEdit] = useEditedRoutes();
+  const [editing, setEditing] = useState<{ index: number; title: string } | null>(null);
+  const [gpxShares, setGpxShares] = useState(false);
+  useEffect(() => setGpxShares(canShareGpx()), []);
 
   useEffect(() => {
     setUploadThumb(jobId ? loadThumbnail(jobId) : null);
@@ -595,7 +574,9 @@ export default function DrawFlow() {
               </div>
             ) : null}
             <div className="mt-5 grid gap-5 lg:grid-cols-2">
-              {ranked.map(({ route: r, rank, index }) => {
+              {ranked.map(({ route: made, rank, index }) => {
+                const change = edited(`${jobId}-${index}`);
+                const r = change ? { ...made, ...change } : made;
                 // jobs since Nov 9 are titled by their best-match rank, which a card
                 // keeps when the page is sorted by distance; older jobs keep their labels
                 const best = scored ? index === pick : r.label === "pick";
@@ -621,13 +602,21 @@ export default function DrawFlow() {
                     <div className="h-[340px] p-2 lg:h-[420px]">
                       <Step5PreviewMap routeLine={r.points} originalArt={NO_ART} showOriginalArt={false} showEndpoints pageScroll slim />
                     </div>
-                    <div className="flex flex-col gap-3 border-t border-pace-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 border-t border-pace-line px-4 py-3">
                       <div>
                         <p className="font-bebas text-sm tracking-[0.1em]">
                           {title}
                           {best ? <span className="ml-2 text-pace-yellow">★</span> : null} ·{" "}
                           {formatDistance(r.km, profile.unit)} · {formatDuration(r.km * profile.paceSecPerKm)}
                         </p>
+                        {change ? (
+                          <p className="mt-0.5 text-xs text-pace-muted">
+                            With your changes.{" "}
+                            <button type="button" className="pace-tap text-pace-blue underline underline-offset-2" onClick={() => keepEdit(`${jobId}-${index}`, null)}>
+                              Back to ours
+                            </button>
+                          </p>
+                        ) : null}
                         {scored && r.label === "mark" ? (
                           <p className="mt-0.5 text-xs text-pace-muted">Picture only, without the words</p>
                         ) : null}
@@ -638,9 +627,19 @@ export default function DrawFlow() {
                           <p className="mt-0.5 text-xs text-pace-muted">Just &quot;{r.text}&quot;, in large letters</p>
                         ) : null}
                       </div>
-                      <div className="flex shrink-0 gap-2">
-                        {/* on a phone the title has its own row and the two buttons share the next one:
-                            side by side on a 320 px screen the title broke into four lines */}
+                      <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+                        {/* the title has its own row, or it breaks into five lines beside the buttons;
+                            on a phone they go two by two */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSaved(null);
+                            setEditing({ index, title });
+                          }}
+                          className="pace-btn-ghost pace-btn-ghost--sm"
+                        >
+                          Edit route
+                        </button>
                         <button
                           type="button"
                           onClick={async () => {
@@ -648,17 +647,29 @@ export default function DrawFlow() {
                             const done = await downloadShare(r, title, uploadThumb, stats);
                             if (done) setSaved({ index, ...done, phone: onTouchScreen() });
                           }}
-                          className="pace-btn-ghost pace-btn-ghost--sm flex-1 sm:flex-none"
+                          className="pace-btn-ghost pace-btn-ghost--sm"
                         >
                           Share picture
                         </button>
                         <button
                           type="button"
-                          onClick={() => setSaved({ index, name: download(r, title), kind: "gpx", phone: onTouchScreen() })}
-                          className="pace-btn-primary flex-1 px-4 py-2 text-xs sm:flex-none"
+                          onClick={() => setSaved({ index, name: saveFile(gpxOf(r, title)), kind: "gpx", phone: onTouchScreen() })}
+                          className={`pace-btn-primary px-4 py-2 text-xs ${gpxShares ? "" : "max-sm:col-span-2"}`}
                         >
                           GPX
                         </button>
+                        {gpxShares ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const file = gpxOf(r, title);
+                              if ((await shareRouteFile(file)) === "saved") setSaved({ index, name: file.name, kind: "gpx", phone: onTouchScreen() });
+                            }}
+                            className="pace-btn-primary px-4 py-2 text-xs"
+                          >
+                            Share GPX
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                     {r.points.length > 1 ? (
@@ -693,7 +704,7 @@ export default function DrawFlow() {
                           <>
                             <span className="font-semibold">Downloading {saved.name}</span> -{" "}
                             {saved.phone
-                              ? "if your phone asks, tap Download. The file goes to the Downloads folder of your Files app."
+                              ? "if your phone asks, tap Download. Then tap the finished download and pick your running app, or find the file in the Downloads folder of your Files app."
                               : "look in your Downloads folder."}
                           </>
                         )}{" "}
@@ -704,7 +715,7 @@ export default function DrawFlow() {
                             <button
                               type="button"
                               onClick={() =>
-                                setSaved({ index, name: download(r, title, "tcx", profile.paceSecPerKm), kind: "tcx", phone: onTouchScreen() })
+                                setSaved({ index, name: saveFile(routeFile(r.points, title, r.km, "tcx", profile.paceSecPerKm, `PaceCasso ${title.toLowerCase()}`)), kind: "tcx", phone: onTouchScreen() })
                               }
                               className="pace-tap font-semibold text-pace-blue underline"
                             >
@@ -728,6 +739,17 @@ export default function DrawFlow() {
                 );
               })}
             </div>
+            {editing ? (
+              <RouteEditor
+                points={edited(`${jobId}-${editing.index}`)?.points ?? ranked.find((x) => x.index === editing.index)!.route.points}
+                title={editing.title}
+                onDone={(points) => {
+                  keepEdit(`${jobId}-${editing.index}`, points);
+                  setEditing(null);
+                }}
+                onClose={() => setEditing(null)}
+              />
+            ) : null}
             <a href="/draw" className="pace-tap mt-8 inline-block text-sm font-semibold text-pace-blue">
               Draw another →
             </a>

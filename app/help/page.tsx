@@ -42,6 +42,10 @@ export default function HelpPage() {
                 Press <strong className="text-pace-ink">Draw it</strong>. A minute or two later you get up to five
                 routes at different sizes, each one continuous run on real streets.
               </li>
+              <li>
+                Something to fix? Press <strong className="text-pace-ink">Edit route</strong> to move the start, take out
+                a stray line, or pull a part over to another street.
+              </li>
               <li>Download the GPX of the one you like, or a share picture of your logo beside its route.</li>
             </ol>
           </Section>
@@ -86,6 +90,11 @@ export default function HelpPage() {
               Courses, Import, and use the <strong className="text-pace-ink">Garmin file</strong> instead: it carries the turn alerts. If nothing is saved, your
               browser may be blocking a second download from the page: look for a prompt in the address bar and allow
               it.
+            </p>
+            <p className="mt-3">
+              Phones that can send a GPX file to another app also show <strong className="text-pace-ink">Share GPX</strong>.
+              Your phone decides which apps are in that list. If yours is missing, choose Save to Files, open the file
+              there and share it from there.
             </p>
           </Section>
 

@@ -56,7 +56,7 @@ export default function HowPage() {
             <StepCard
               num="C"
               title="Choose a version"
-              body="We search Manhattan, Brooklyn and Queens and show you up to five versions at different lengths. The star marks the one that looks most like your picture. Save it to your profile, so you can add your run later."
+              body="We search Manhattan, Brooklyn and Queens and show you up to five versions at different lengths. The star marks the one that looks most like your picture. Press Edit route to move the start or take out a stray line. Save it to your profile, so you can add your run later."
             />
           </ol>
 

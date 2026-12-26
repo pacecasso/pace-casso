@@ -56,6 +56,8 @@ const JUMP_S = 30;
 const MAX_UNTIMED = 0.02;
 /** real GPS wanders by metres; a recording this close to our own line was drawn, not run */
 const PERFECT_M = 0.7;
+/** how much comparing (route points times run points) the search for a loop's start may take: a second or two */
+const MAX_START_WORK = 300_000_000;
 
 const num = (s: string | undefined) => (s == null || s.trim() === "" ? NaN : Number(s));
 const time = (s: string | undefined) => {
@@ -135,6 +137,31 @@ function passedInOrder(route: XY[], run: XY[]): boolean[] {
     }
   }
   return passed;
+}
+
+/**
+ * Where on a loop this run may have begun, likeliest first: the spots of the
+ * route beside the run's first and last points on it, one for each time the
+ * route passes there. Someone who warms up along the route before starting is
+ * found by laying two laps end to end: the run's first match is the start.
+ */
+function* loopStarts(ways: XY[][], run: XY[]): Generator<{ way: XY[]; from: number }> {
+  for (const end of [run[0], run[run.length - 1]])
+    for (const way of ways) {
+      let best = -1;
+      for (let i = 0; i <= way.length; i++) {
+        const near = i < way.length && dist(way[i], end) <= NEAR_M;
+        if (near && (best < 0 || dist(way[i], end) < dist(way[best], end))) best = i;
+        if (!near && best >= 0) {
+          yield { way, from: best };
+          best = -1;
+        }
+      }
+    }
+  for (const way of ways) {
+    if (way.length * 2 * run.length > MAX_START_WORK / 4) return;
+    yield { way, from: Math.max(0, passedInOrder([...way, ...way], run).indexOf(true)) % way.length };
+  }
 }
 
 /** at most `max` of them, evenly spread: a file made to be huge must not tie up the server */
@@ -238,21 +265,36 @@ export function checkRun(plan: PlannedRoute, recorded: RunPoint[], now = Date.no
 
   let passed: boolean[] = new Array<boolean>(ways[0].length).fill(false);
   let count = 0;
-  if (close.length)
-    for (const way of ways) {
-      if (count === way.length) break;
-      const p = passedInOrder(way, close);
-      const c = p.filter(Boolean).length;
-      if (c > count || (c === count && longestMiss(p) < longestMiss(passed))) {
-        passed = p;
-        count = c;
-      }
-    }
-  const covered = count / passed.length;
   // sample() cuts each street into steps of at most STEP_M, so the real step is a little shorter
   const lineM = once.slice(1).reduce((a, p, i) => a + dist(once[i], p), 0);
   const routeM = lineM * (plan.laps ?? 1);
-  const longestMissM = (longestMiss(passed) * routeM) / passed.length;
+  const missM = () => (longestMiss(passed) * routeM) / passed.length;
+  const followed = () => count >= passed.length * MIN_COVERED && missM() <= MAX_MISS_M;
+  const attempt = (way: XY[]) => {
+    const p = passedInOrder(way, close);
+    const c = p.filter(Boolean).length;
+    if (c > count || (c === count && longestMiss(p) < longestMiss(passed))) {
+      passed = p;
+      count = c;
+    }
+  };
+  if (close.length) {
+    for (const way of ways) {
+      if (count === way.length) break;
+      attempt(way);
+    }
+    // a loop may be begun at any corner: the page lets people move the start (Dec 26)
+    if (!plan.laps && !followed() && dist(once[0], once[once.length - 1]) <= NEAR_M) {
+      let left = MAX_START_WORK;
+      for (const { way, from } of loopStarts(ways, close)) {
+        left -= way.length * close.length;
+        if (left < 0 || followed()) break;
+        attempt([...way.slice(from), ...way.slice(0, from)]);
+      }
+    }
+  }
+  const covered = count / passed.length;
+  const longestMissM = missM();
 
   const problems: RunProblem[] = [];
   const times = run.flatMap((p) => (p.t === null ? [] : [p.t]));
