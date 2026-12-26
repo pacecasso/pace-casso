@@ -1,3 +1,4 @@
+import { mailPage, sendMail } from "../../../../lib/mail";
 import { helperSeen } from "../../../../lib/helperSeen";
 import { cleanLineArt, cleanLineArts, cleanRoutes, cleanWords, dequeue, loadDrawJob, queuedIds, saveDrawJob, setQueueFlag, workerAuthorized } from "../../../../lib/drawJob";
 
@@ -87,31 +88,25 @@ export async function POST(req: Request) {
   job.error = routes.length ? null : typeof body.error === "string" ? body.error.slice(0, 300) : "No route found.";
   // the upload is only needed by the worker; do not keep it
   job.imageBase64 = null;
+  // and the address only for this one message
+  const { email } = job;
+  job.email = null;
   await saveDrawJob(job);
   await dequeue(job.id);
-  if (job.email) await sendDrawEmail(job.email, job.id, routes.length > 0);
+  if (email) await sendDrawEmail(email, job.id, routes.length > 0);
   return Response.json({ ok: true, routes: routes.length });
 }
 
-async function sendDrawEmail(to: string, id: string, found: boolean): Promise<void> {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) return;
-  const from = process.env.RESEND_FROM?.trim() || "PaceCasso <onboarding@resend.dev>";
-  const link = `https://www.pacecasso.com/draw?job=${id}`;
-  try {
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: found ? "Your PaceCasso routes are ready" : "Your PaceCasso drawing - no route this time",
-        html: found
-          ? `<p>Your drawing is on the map. Pick the one you like and download the GPX.</p><p><a href="${link}">See your routes</a></p>`
-          : `<p>We could not fit this image onto the streets. Bold, simple shapes work best.</p><p><a href="${link}">Details</a></p>`,
-      }),
-    });
-  } catch {
-    /* the result also waits on the page */
-  }
+function sendDrawEmail(to: string, id: string, found: boolean): Promise<boolean> {
+  const href = `https://www.pacecasso.com/draw?job=${id}`;
+  const lines = found
+    ? ["Your drawing is on the map. Pick the one you like, change it if you want, and take it to your running app."]
+    : ["We could not fit this picture onto the streets. Bold, simple shapes work best."];
+  return sendMail({
+    to,
+    subject: found ? "Your PaceCasso routes are ready" : "Your PaceCasso drawing: no route this time",
+    html: mailPage(found ? "Your routes are ready" : "No route this time", [...lines, "The page stays up for 60 days."], { label: found ? "See my routes" : "Try again", href }),
+    text: `${lines[0]}\n\n${href}\n\nThe page stays up for 60 days.`,
+    once: `draw-${id}`,
+  });
 }

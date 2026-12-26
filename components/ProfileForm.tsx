@@ -32,6 +32,7 @@ export default function ProfileForm({
   startPhoto,
   busy,
   button,
+  mail,
   onSave,
   onCancel,
 }: {
@@ -39,6 +40,8 @@ export default function ProfileForm({
   startPhoto: string | null;
   busy: boolean;
   button: string;
+  /** can the site send email? */
+  mail: boolean;
   onSave: (d: Details) => void;
   onCancel?: () => void;
 }) {
@@ -93,7 +96,7 @@ export default function ProfileForm({
       </div>
       <div>
         <label htmlFor="profile-email" className="block text-xs font-semibold">
-          Email <span className="font-normal text-pace-muted">(optional, only you see it; we do not send email yet)</span>
+          Email <span className="font-normal text-pace-muted">{mail ? "(optional, only you see it; lets you back in if you lose your phone)" : "(optional, only you see it; we do not send email yet)"}</span>
         </label>
         <input id="profile-email" type="email" maxLength={254} autoComplete="email" value={d.email} onChange={(e) => set({ email: e.target.value })} className={input} />
       </div>

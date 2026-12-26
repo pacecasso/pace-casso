@@ -1,4 +1,5 @@
 import { kv } from "../../../lib/kv";
+import { mailOn, mailPage, sendMail } from "../../../lib/mail";
 import { addOptions, addPasskey, signIn, signInOptions, siteOf } from "../../../lib/passkeys";
 import { sessionCookie, sessionToken, tooMany } from "../../../lib/profileRequest";
 import { cleanEmail, cleanPoints } from "../../../lib/rewards";
@@ -14,11 +15,13 @@ import {
   endSession,
   friendArrived,
   getPhoto,
+  linksForEmail,
   linkUser,
   listOwnRoutes,
   listRuns,
   makeLink,
   newFriendLink,
+  noteEmail,
   removeOwnRoute,
   renewSession,
   saveOwnRoute,
@@ -57,16 +60,18 @@ export async function GET(req: Request) {
   try {
     const token = sessionToken(req);
     const user = await sessionUser(store, token);
-    if (!user || !token) return json({ user: null, runs: [], routes: [], friends: [] });
+    if (!user || !token) return json({ mail: mailOn(), user: null, runs: [], routes: [], friends: [] });
     const [photo, runs, routes, friends] = await Promise.all([
       user.hasPhoto ? getPhoto(store, user.id) : null,
       listRuns(store, user.id),
       listOwnRoutes(store, user.id),
       waitingFriends(store, user),
       renewSession(store, user, token),
+      // profiles from before Dec 26 are not in the list of addresses yet
+      noteEmail(store, user.id, user.email, user.email),
     ]);
     const { name, email, city, slug, shown } = user;
-    return json({ user: { name, email, city, photo, slug, shown: Boolean(shown), passkeys: user.passkeys.length }, runs, routes, friends }, 200, sessionCookie(token));
+    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), passkeys: user.passkeys.length }, runs, routes, friends }, 200, sessionCookie(token));
   } catch (e) {
     console.error("profile read failed", e);
     return no(OOPS, 500);
@@ -99,7 +104,24 @@ export async function POST(req: Request) {
         if (await tooMany(store, req, "profile:create", 20)) return no("That is a lot of new profiles. Please wait an hour.", 429);
         const made = { ...(await createUser(store, d.name)), ...d };
         await saveUser(store, made);
+        await noteEmail(store, made.id, undefined, made.email);
         return await enter(made);
+      }
+      case "mail-link": {
+        if (!mailOn()) return no("We cannot send email yet.", 503);
+        const email = cleanEmail(body.email);
+        if (!email) return no("That email address does not look right.", 400);
+        if (await tooMany(store, req, "profile:mail", 10)) return no("That is a lot of tries. Please wait an hour.", 429);
+        const found = await linksForEmail(store, email);
+        for (const f of found)
+          await sendMail({
+            to: f.to,
+            subject: "Your way back into PaceCasso",
+            html: mailPage(`Hi ${f.name}`, ["Press the button to open your profile. It works for one hour.", "Did you not ask for this? Then you can ignore this message; nothing has changed."], { label: "Open my profile", href: `${site.origin}/profile#open=${f.link}` }),
+            text: `Hi ${f.name}\n\nOpen your profile (works for one hour):\n${site.origin}/profile#open=${f.link}\n\nDid you not ask for this? Then you can ignore this message.`,
+          });
+        // the same answer either way: it must not tell who has a profile
+        return json({ ok: true });
       }
       case "sign-in-options":
         return json(await signInOptions(store, site));
@@ -127,6 +149,7 @@ export async function POST(req: Request) {
         if (body.photo != null && !photo) return no("We could not use that picture. Try another one.", 400);
         if (body.photo !== undefined) await setPhoto(store, user.id, photo);
         await saveUser(store, { ...user, email: undefined, city: undefined, ...d, hasPhoto: body.photo === undefined ? user.hasPhoto : Boolean(photo) });
+        await noteEmail(store, user.id, user.email, d.email);
         return json({ ok: true });
       }
       case "show":

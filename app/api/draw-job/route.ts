@@ -1,3 +1,4 @@
+import { mailOn } from "../../../lib/mail";
 import { helperAway } from "../../../lib/helperSeen";
 import { rateLimitAllow } from "../../../lib/mapboxRateLimit";
 import { shieldExpensiveRoute, trustedClientIp } from "../../../lib/apiShield";
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
       : null;
   if (!imageBase64) return Response.json({ error: "Upload a PNG, JPG or WebP under 3 MB." }, { status: 400 });
   const email =
-    typeof body.email === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email.trim())
+    mailOn() && typeof body.email === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email.trim())
       ? body.email.trim().slice(0, 254)
       : null;
   const mode = DRAW_MODES.find((m) => m === body.mode);
@@ -82,6 +83,8 @@ export async function GET(req: Request) {
     // sketch jobs: the name read off the upload, which the page sends on with the touched-up drawing
     words: job.mode === "sketch" && job.status === "done" ? (job.words ?? null) : null,
     left: job.mode === "sketch" && job.status === "done" ? (job.left ?? null) : null,
+    // the page says a message will come; never to which address
+    mailed: Boolean(job.email) && mailOn(),
     goal: job.goal ?? null,
     targetKm: job.targetKm ?? null,
     createdAt: job.createdAt,

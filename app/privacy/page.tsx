@@ -1,4 +1,5 @@
 import MarketingNav from "../../components/MarketingNav";
+import { mailOn } from "../../lib/mail";
 
 export default function PrivacyPage() {
   return (
@@ -24,6 +25,11 @@ export default function PrivacyPage() {
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             <strong className="text-pace-ink">Profiles.</strong> We keep what you type in: your name and, if you add them, your picture, email address and home city. For each run you add we keep which route it was, the date, distance and time, and any reward code. We also keep the routes you save from your own drawings. We do not keep the recording. One cookie keeps you signed in. Your face, fingerprint and PIN never leave your device; we only get a key that proves it is you.
           </p>
+          {mailOn() ? (
+            <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+              <strong className="text-pace-ink">Email.</strong> If you ask for a message when a drawing is ready, we use your address for that one message and then remove it from the drawing. The address in your profile is only used to send you a link back in when you ask for one. We do not send advertising. Our email, both ways, goes through a company called Resend, which keeps its own record of messages for a while.
+            </p>
+          ) : null}
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             <strong className="text-pace-ink">What others can see.</strong> Nothing on your profile, unless you make your PCRs public. Then anyone can see your name, picture, home city, and the routes you ran with their dates and distances. Your email, your codes and your times are never shown. You can hide single runs or make everything private again at any time.
           </p>

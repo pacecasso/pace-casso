@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { Kv } from "./kv";
 import { getRun } from "./allRuns";
-import { runFingerprint } from "./rewards";
+import { mailbox, runFingerprint } from "./rewards";
 import { checkRun, type RunCheck, type RunPoint } from "./runCheck";
 import { alongMeters, type LatLng } from "./turnCues";
 
@@ -9,9 +9,10 @@ import { alongMeters, type LatLng } from "./turnCues";
  * Profiles (Ralph, Dec 25: "if we want it to be sticky we should have
  * profiles"). A name, a picture, a home city and the PCRs (PaceCasso routes:
  * runs that passed the check), which the person can put on a public page. No
- * password; the email is optional and nothing is sent to it yet. A browser stays signed in, and there are two ways back in, a passkey
- * (Face ID, fingerprint or the computer's PIN; lib/passkeys.ts) and a private
- * link, which is also how someone sets up a profile for a friend.
+ * password; the email is optional. A browser stays signed in, and there are
+ * three ways back in: a passkey (Face ID, fingerprint or the computer's PIN;
+ * lib/passkeys.ts), a link sent to that email, and a private link, which is
+ * also how someone sets up a profile for a friend.
  *
  * Tokens are stored as fingerprints only, so the database cannot sign anyone in.
  */
@@ -72,6 +73,8 @@ const slugKey = (slug: string) => `profile:public:${slug}`;
 const COMMUNITY = "profile:community";
 const sessionKey = (t: string) => `profile:session:${hash(t)}`;
 const linkKey = (h: string) => `profile:link:${h}`;
+/** user id -> when: whose profiles give this email address */
+const mailKey = (email: string) => `profile:mail:${hash(mailbox(email))}`;
 
 export function cleanName(v: unknown): string | null {
   if (typeof v !== "string") return null;
@@ -135,8 +138,37 @@ export async function makeLink(kv: Kv, user: User): Promise<string> {
 }
 export async function linkUser(kv: Kv, t: unknown): Promise<User | null> {
   if (typeof t !== "string" || t.length > 100) return null;
-  const id = await kv.get(linkKey(hash(t)));
-  return id ? getUser(kv, id) : null;
+  const [id, epoch] = ((await kv.get(linkKey(hash(t)))) ?? "").split("|");
+  const user = id ? await getUser(kv, id) : null;
+  return user && (epoch === undefined || Number(epoch) === (user.epoch ?? 0)) ? user : null;
+}
+
+/** which address belongs to which profile, for the way back in by email */
+export async function noteEmail(kv: Kv, userId: string, before: string | undefined, now: string | undefined): Promise<void> {
+  if (before && before !== now) await kv.hdel(mailKey(before), userId);
+  if (now) await kv.hset(mailKey(now), userId, String(Date.now()));
+}
+/**
+ * Links back in for someone who lost their profile, to be sent to that address
+ * and shown nowhere else. They work for an hour and leave the person's own
+ * private link alone, so asking for someone else's changes nothing for them.
+ * At most three mails an hour to one address, however many people ask.
+ */
+export async function linksForEmail(kv: Kv, email: string): Promise<{ to: string; name: string; link: string }[]> {
+  const ids = Object.entries(await kv.hall(mailKey(email)))
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .map(([id]) => id);
+  if (!ids.length || (await kv.hit(`${mailKey(email)}:sent`)) > 3) return [];
+  const out: { to: string; name: string; link: string }[] = [];
+  for (const id of ids.slice(0, 5)) {
+    const user = await getUser(kv, id);
+    // to the address as they saved it, not as the asker typed it
+    if (!user?.email || mailbox(user.email) !== mailbox(email)) continue;
+    const t = token();
+    await kv.set(linkKey(hash(t)), `${user.id}|${user.epoch ?? 0}`, 3600);
+    out.push({ to: user.email, name: user.name, link: t });
+  }
+  return out;
 }
 
 /**
@@ -170,6 +202,7 @@ export const passkeyKey = (credentialId: string) => `profile:passkey:${hash(cred
 export async function deleteUser(kv: Kv, user: User): Promise<void> {
   for (const p of user.passkeys) await kv.del(passkeyKey(p.id));
   if (user.link) await kv.del(linkKey(user.link));
+  if (user.email) await noteEmail(kv, user.id, user.email, undefined);
   if (user.slug) {
     await kv.del(slugKey(user.slug));
     await kv.hdel(COMMUNITY, user.slug);

@@ -14,6 +14,7 @@ import SharePcr from "./SharePcr";
 import ProfileForm, { type Details } from "./ProfileForm";
 
 type Me = {
+  mail?: boolean;
   user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; passkeys: number } | null;
   runs: SavedRun[];
   /** routes from their own drawings */
@@ -86,6 +87,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
   const [copied, setCopied] = useState(false);
   const [opening, setOpening] = useState<{ token: string; name: string; mine: boolean } | null>(null);
   const [myLink, setMyLink] = useState<string | null>(null);
+  const [mailTo, setMailTo] = useState("");
   const [friend, setFriend] = useState("");
   const [friendLink, setFriendLink] = useState<{ name: string; link: string } | null>(null);
   const [routeId, setRouteId] = useState("");
@@ -265,6 +267,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
             startPhoto={null}
             busy={busy}
             button="Make my profile"
+            mail={Boolean(me.mail)}
             onSave={(d: Details) =>
               void act(async () => {
                 const { photo, ...rest } = d;
@@ -280,6 +283,36 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           <button type="button" disabled={busy} className={`${ghost} mt-3`} onClick={() => void signIn()}>
             Sign in
           </button>
+          {me.mail ? (
+            <form
+              className="mt-5 border-t border-pace-line pt-4"
+              onSubmit={submit(async () => {
+                await ask({ do: "mail-link", email: mailTo });
+                setMailTo("");
+                return "If a profile has that address, a link is on its way. It works for one hour. Look in your spam folder too.";
+              })}
+            >
+              <label htmlFor="mail-link" className="block text-sm">
+                New phone, or that does not work? Get a link by email, if you put your address in your profile.
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <input
+                  id="mail-link"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={mailTo}
+                  onChange={(e) => setMailTo(e.target.value)}
+                  className="w-full max-w-xs rounded border border-pace-line bg-pace-white px-3 py-2 text-base"
+                />
+                <button type="submit" disabled={busy} className={ghost}>
+                  Email me a link
+                </button>
+              </div>
+            </form>
+          ) : null}
         </Box>
       </>
     );
@@ -332,6 +365,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           <ProfileForm
             start={{ name: user.name, email: user.email ?? "", city: user.city ?? "" }}
             startPhoto={user.photo}
+            mail={Boolean(me.mail)}
             busy={busy}
             button="Save"
             onCancel={() => setEditing(false)}
