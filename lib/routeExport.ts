@@ -17,6 +17,8 @@ export type StreetLabelPolicy = (
 export type RouteExportMetadata = {
   artworkConnectorCount?: number;
   artworkMatchScore?: number;
+  /** one of our ready-made routes: the clean-line score misjudges them, so leave it out */
+  readyMade?: boolean;
 };
 
 function isValidLatLng(lat: unknown, lng: unknown): lat is number {
@@ -117,13 +119,17 @@ export function routeToGeoJSONFeature(
       distanceMeters: safeRouteDistanceMeters(route),
       waypointCount: blockWaypoints.length || null,
       pathVertexCount: coords.length,
-      cleanLineScore,
-      cleanLineVerdict:
-        cleanLineScore >= 78
-          ? "clean"
-          : cleanLineScore >= 55
-            ? "some route clutter"
-            : "heavy route clutter",
+      ...(metadata.readyMade
+        ? {}
+        : {
+            cleanLineScore,
+            cleanLineVerdict:
+              cleanLineScore >= 78
+                ? "clean"
+                : cleanLineScore >= 55
+                  ? "some route clutter"
+                  : "heavy route clutter",
+          }),
       artworkConnectorCount: connectorCount,
       artworkMatchScore,
     },
@@ -174,7 +180,9 @@ export function routeToGpx(
     Number.isFinite(metadata.artworkMatchScore)
       ? Math.max(0, Math.min(100, Math.round(metadata.artworkMatchScore)))
       : null;
-  const descParts = [`Clean line score: ${cleanLineScore}%`];
+  const descParts = metadata.readyMade
+    ? ["Ready-made route by PaceCasso"]
+    : [`Clean line score: ${cleanLineScore}%`];
   if (artworkMatchScore != null) {
     descParts.push(`Artwork match score: ${artworkMatchScore}%`);
   }

@@ -13,6 +13,7 @@ type Options = {
   routeSource: "image" | "freehand";
   verifiedRoute?: boolean;
   draftRoute?: boolean;
+  readyMadeRoute?: boolean;
 };
 
 export const MIN_CLEAN_ROUTE_SCORE = 35;
@@ -27,6 +28,7 @@ export function classifySnapReadiness({
   routeSource,
   verifiedRoute = false,
   draftRoute = false,
+  readyMadeRoute = false,
 }: Options): SnapReadinessVerdict {
   if (!hasRoute) {
     return {
@@ -36,6 +38,16 @@ export function classifySnapReadiness({
     };
   }
 
+  // Our own ready-made routes were checked block by block against walking
+  // directions and named by blind judges. The clean-line score counts every
+  // out-and-back against them and called them "not runnable art yet".
+  if (readyMadeRoute) {
+    return {
+      tone: "ready",
+      title: "All on real streets",
+      detail: "Good to go. Change anything you like first.",
+    };
+  }
   if (draftRoute && !verifiedRoute) {
     return {
       tone: "check",

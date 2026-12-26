@@ -87,4 +87,15 @@ assert.equal(
   assert.ok(!/verified/i.test(draft.title), "a first draft is never called verified");
 }
 
+{
+  const readyMade = classifySnapReadiness({
+    hasRoute: true,
+    cleanLineScore: 14,
+    interpretationScore: null,
+    routeSource: "image",
+    readyMadeRoute: true,
+  });
+  assert.equal(readyMade.tone, "ready", "our own ready-made routes are never called unrunnable");
+}
+
 console.log("snapReadiness tests ok");

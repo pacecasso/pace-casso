@@ -143,6 +143,7 @@ export default function Step5RouteComplete({
   const artIsOwnRoute =
     anchorLocation?.preferredSnappedRoute?.draft === true ||
     anchorLocation?.preferredSnappedRoute?.readyMade === true;
+  const isReadyMade = anchorLocation?.preferredSnappedRoute?.readyMade === true;
   const artworkMatchScore = useMemo(() => {
     if (artIsOwnRoute || routeSource !== "image" || originalArt.length < 2 || routeLine.length < 2) {
       return null;
@@ -153,8 +154,9 @@ export default function Step5RouteComplete({
     () => ({
       artworkConnectorCount,
       artworkMatchScore: artworkMatchScore ?? undefined,
+      readyMade: isReadyMade,
     }),
-    [artworkConnectorCount, artworkMatchScore],
+    [artworkConnectorCount, artworkMatchScore, isReadyMade],
   );
 
   const hasArt = originalArt.length >= 2;
@@ -428,6 +430,7 @@ export default function Step5RouteComplete({
               </p>
             </div>
 
+            {!isReadyMade && (
             <div
               className={`mt-4 rounded-md border px-3 py-2.5 text-[11px] leading-snug ${
                 cleanLineTone === "ready"
@@ -459,6 +462,7 @@ export default function Step5RouteComplete({
                 </button>
               ) : null}
             </div>
+            )}
 
             {artworkMatchScore != null && artworkMatchTone ? (
               <div

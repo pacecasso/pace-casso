@@ -172,6 +172,7 @@ export default function Step3StreetSnap({
   const artIsOwnRoute =
     anchorLocation?.preferredSnappedRoute?.draft === true ||
     anchorLocation?.preferredSnappedRoute?.readyMade === true;
+  const isReadyMade = anchorLocation?.preferredSnappedRoute?.readyMade === true;
   const interpretationPct = useMemo(() => {
     if (artIsOwnRoute || outlineForMatch.length < 2 || streetForMatch.length < 2) return null;
     return interpretationMatchPercent(outlineForMatch, streetForMatch);
@@ -195,8 +196,9 @@ export default function Step3StreetSnap({
         routeSource,
         verifiedRoute: route?.verified === true,
         draftRoute: route?.draft === true,
+        readyMadeRoute: isReadyMade,
       }),
-    [cleanLineScore, interpretationPct, route, routeSource, streetForMatch.length],
+    [cleanLineScore, interpretationPct, isReadyMade, route, routeSource, streetForMatch.length],
   );
 
   // The verdict banner is advice, not a wall. Once Mapbox has snapped a
@@ -290,6 +292,7 @@ export default function Step3StreetSnap({
               secondaryTitle={tightTitle}
             />
             )}
+            {!isReadyMade && (
             <div className="mt-3">
               <ShapeMatchMeter
                 label="Clean route"
@@ -298,6 +301,7 @@ export default function Step3StreetSnap({
                 title="Higher means less doubling back."
               />
             </div>
+            )}
           </div>
 
           <div className="mt-4 space-y-3 border-t border-pace-line pt-4 font-dm text-xs text-pace-ink">

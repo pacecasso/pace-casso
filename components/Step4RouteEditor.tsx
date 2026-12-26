@@ -878,6 +878,12 @@ export default function Step4RouteEditor({
     () => routeQualityScore(activeRouteLine),
     [activeRouteLine],
   );
+  // A ready-made route is only told it doubles back when an edit made it worse.
+  const isReadyMade = anchorLocation?.preferredSnappedRoute?.readyMade === true;
+  const doublesBackBelow = useMemo(
+    () => (isReadyMade ? Math.min(55, routeQualityScore(streetLine) - 10) : 55),
+    [isReadyMade, streetLine],
+  );
 
   /**
    * Traffic-light verdict for "is this route good enough to run?". Replaces
@@ -916,7 +922,7 @@ export default function Step4RouteEditor({
           "Only a few points so far. Double-tap the map to add more.",
       };
     }
-    if (routeCleanLineScore < 55) {
+    if (routeCleanLineScore < doublesBackBelow) {
       return {
         tone: "check",
         title: "Route doubles back",
@@ -946,6 +952,7 @@ export default function Step4RouteEditor({
     waypoints.length,
     spurLegIndices,
     routeCleanLineScore,
+    doublesBackBelow,
     routeInterpretationPct,
     routeSource,
   ]);
@@ -2005,11 +2012,13 @@ export default function Step4RouteEditor({
                 secondaryTitle={tightMeterTitle}
               />
               )}
+              {!isReadyMade && (
               <ShapeMatchMeter
                 label="Clean route"
                 percent={routeCleanLineScore}
                 title="Higher means less doubling back."
               />
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
