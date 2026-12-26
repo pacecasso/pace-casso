@@ -64,6 +64,8 @@ const StepTapRouteMap = dynamic(() => import("./StepTapRouteMap"), {
 const HISTORY_LIMIT = 200;
 /** A freehand line this close (on screen) to a route end joins onto it. */
 const JOIN_PX = 26;
+/** How long the "we don't check this" note stays up after switching to Freehand. */
+const FREEHAND_NOTE_MS = 7000;
 
 async function routeWalkingLeg(from: LatLng, to: LatLng): Promise<LegGeometry> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -110,6 +112,17 @@ export default function StepTapRoute({
   const [past, setPast] = useState<TapRouteState[]>([]);
   const [future, setFuture] = useState<TapRouteState[]>([]);
   const [mode, setMode] = useState<"streets" | "freehand">("streets");
+  /** Freehand lines are never checked against streets: say so on every switch. */
+  const [freehandNote, setFreehandNote] = useState(false);
+  const switchMode = useCallback((next: "streets" | "freehand") => {
+    setMode(next);
+    setFreehandNote(next === "freehand");
+  }, []);
+  useEffect(() => {
+    if (!freehandNote) return;
+    const t = window.setTimeout(() => setFreehandNote(false), FREEHAND_NOTE_MS);
+    return () => window.clearTimeout(t);
+  }, [freehandNote]);
   const [selected, setSelected] = useState<number | null>(null);
   const [menu, setMenu] = useState<RouteContextRequest | null>(null);
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -329,14 +342,14 @@ export default function StepTapRoute({
       } else if (k === "u") {
         toggleUnit();
       } else if (k === "r") {
-        setMode((m) => (m === "streets" ? "freehand" : "streets"));
+        switchMode(mode === "streets" ? "freehand" : "streets");
       } else if (k === "v") {
         commit(reverseRoute(routeRef.current));
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [commit, fitRoute, redo, removeSelectedOrLast, toggleUnit, undo]);
+  }, [commit, fitRoute, mode, redo, removeSelectedOrLast, switchMode, toggleUnit, undo]);
 
   const menuItems = useMemo((): ContextMenuItem[] => {
     if (!menu) return [];
@@ -453,7 +466,7 @@ export default function StepTapRoute({
             </li>
             <li>
               <strong className="text-pace-ink">Follow streets</strong>{" "}keeps you on the roads.{" "}
-              <strong className="text-pace-ink">Freehand</strong>{" "}goes wherever you draw, good for parks.
+              <strong className="text-pace-ink">Freehand</strong>{" "}goes wherever you draw, good for parks. We don&apos;t check if you can run it.
             </li>
             <li>
               In Freehand, two fingers move the map. With a mouse, scroll to zoom.
@@ -560,7 +573,7 @@ export default function StepTapRoute({
               label="Follow streets"
               shortcut="R"
               active={mode === "streets"}
-              onClick={() => setMode("streets")}
+              onClick={() => switchMode("streets")}
             >
               {Icons.walk}
             </PillButton>
@@ -569,7 +582,7 @@ export default function StepTapRoute({
               label="Freehand"
               shortcut="R"
               active={mode === "freehand"}
-              onClick={() => setMode("freehand")}
+              onClick={() => switchMode("freehand")}
             >
               {Icons.pencil}
             </PillButton>
@@ -600,11 +613,21 @@ export default function StepTapRoute({
             busy={pending}
           />
 
-          {nPoints === 0 || (mode === "freehand" && !route.modes.some(isDrawn)) ? (
-            <div className="pointer-events-none absolute left-1/2 top-16 z-[1000] whitespace-nowrap max-xl:top-[7.6rem] -translate-x-1/2 rounded-full bg-pace-ink/80 px-3 py-1.5 font-dm text-xs font-semibold text-white shadow">
-              {mode === "freehand" ? "Drag to draw your line" : "Tap the map to place your start"}
+          {/* never in the way of the pen: presses go straight through */}
+          <div className="pointer-events-none absolute left-1/2 top-16 z-[1000] flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-1.5 text-center max-xl:top-[7.6rem]">
+            <div role="status">
+              {freehandNote ? (
+                <p className="rounded-xl border-2 border-pace-yellow bg-white px-3 py-1.5 font-dm text-xs font-semibold text-pace-ink shadow">
+                  Heads up: we don&apos;t check if you can run a freehand line.
+                </p>
+              ) : null}
             </div>
-          ) : null}
+            {nPoints === 0 || (mode === "freehand" && !route.modes.some(isDrawn)) ? (
+              <p className="rounded-full bg-pace-ink/80 px-3 py-1.5 font-dm text-xs font-semibold text-white shadow">
+                {mode === "freehand" ? "Drag to draw your line" : "Tap the map to place your start"}
+              </p>
+            ) : null}
+          </div>
 
           {menu ? (
             <RouteContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={closeMenu} />
