@@ -1,16 +1,12 @@
-"use client";
-
-import { getSocialLinks } from "../lib/siteConfig";
+import { SOCIAL_LINKS } from "../lib/siteConfig";
 
 export default function SocialLinks() {
-  const links = getSocialLinks();
-  if (!links.length) return null;
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
       <span aria-hidden className="text-pace-line">
         ·
       </span>
-      {links.map((l, i) => (
+      {SOCIAL_LINKS.map((l, i) => (
         <span key={l.href}>
           {i > 0 ? (
             <span aria-hidden className="text-pace-line">

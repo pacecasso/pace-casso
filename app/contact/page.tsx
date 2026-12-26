@@ -1,4 +1,5 @@
 import MarketingNav from "../../components/MarketingNav";
+import { SOCIAL_LINKS } from "../../lib/siteConfig";
 
 export default function ContactPage() {
   return (
@@ -17,6 +18,17 @@ export default function ContactPage() {
             >
               hello@pacecasso.com
             </a>
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-pace-muted">
+            Follow along:{" "}
+            {SOCIAL_LINKS.map((l, i) => (
+              <span key={l.href}>
+                {i > 0 ? " · " : null}
+                <a href={l.href} target="_blank" rel="noopener noreferrer" className="pace-tap font-semibold text-pace-blue underline-offset-2 hover:underline">
+                  {l.label}
+                </a>
+              </span>
+            ))}
           </p>
         </div>
       </main>
