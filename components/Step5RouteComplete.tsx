@@ -85,7 +85,7 @@ export default function Step5RouteComplete({
   // filename so the user knows the file went to their downloads folder.
   const [exportHint, setExportHint] = useState<string | null>(null);
   const noteExport = useCallback((filename: string) => {
-    setExportHint(`Saved ${filename} to your downloads folder.`);
+    setExportHint(`Saved ${filename}.`);
     window.setTimeout(() => setExportHint(null), 6000);
   }, []);
   const [canNativeShare, setCanNativeShare] = useState(false);
@@ -321,10 +321,10 @@ export default function Step5RouteComplete({
     cleanLineScore >= 78 ? "ready" : cleanLineScore >= 55 ? "check" : "warn";
   const cleanLineTitle =
     cleanLineTone === "ready"
-      ? "Clean route line"
+      ? "Clean line"
       : cleanLineTone === "check"
-        ? "Some route clutter"
-        : "Heavy route clutter";
+        ? "A bit messy"
+        : "Pretty messy";
   const cleanLineDetail =
     cleanLineTone === "ready"
       ? "Nice clean line."
@@ -341,11 +341,11 @@ export default function Step5RouteComplete({
           : "warn";
   const artworkMatchTitle =
     artworkMatchTone === "ready"
-      ? "Artwork reads well"
+      ? "Looks like your art"
       : artworkMatchTone === "check"
-        ? "Artwork is approximate"
+        ? "Close enough"
         : artworkMatchTone === "warn"
-          ? "Artwork may not read"
+          ? "Hard to recognize"
           : "";
   const artworkMatchDetail =
     artworkMatchTone === "ready"
@@ -365,7 +365,7 @@ export default function Step5RouteComplete({
           ? distanceDisplay
           : "a route";
     const handle = getShareTwitterHandle();
-    return `I designed a ${statBit} street route with PaceCasso — turn your city into art. Try it: ${base}/create\n\n@${handle}`;
+    return `I drew a ${statBit} run on real streets with PaceCasso. Try it: ${base}/create\n\n@${handle}`;
   }, [distanceKmNumeric, distanceDisplay, etaSeconds, etaDisplay]);
 
   const copyShareBlurb = useCallback(async () => {
@@ -433,7 +433,7 @@ export default function Step5RouteComplete({
               </div>
               <div className="flex justify-between gap-6">
                 <dt className="font-bebas text-xs tracking-[0.1em] text-pace-muted">
-                  Waypoints
+                  Points
                 </dt>
                 <dd className="font-bold tabular-nums text-pace-ink">
                   {waypointCount > 0 ? waypointCount : "—"}
@@ -526,13 +526,12 @@ export default function Step5RouteComplete({
                 role="status"
               >
                 <p className="font-bebas text-[11px] tracking-[0.12em]">
-                  Artwork connector strokes
+                  Joined up
                 </p>
                 <p className="mt-0.5 font-dm">
-                  This design used {artworkConnectorCount} connector{" "}
-                  {artworkConnectorCount === 1 ? "stroke" : "strokes"} to make
-                  separate art pieces into one continuous route. GPX and
-                  GeoJSON include this note.
+                  We added {artworkConnectorCount}{" "}
+                  {artworkConnectorCount === 1 ? "line" : "lines"} so the
+                  pieces make one run.
                 </p>
               </div>
             ) : null}
@@ -593,7 +592,7 @@ export default function Step5RouteComplete({
                 </ol>
               ) : !cuesLoading && !cuesError && pathVertices >= 2 ? (
                 <p className="text-[11px] text-pace-muted">
-                  No cues returned — check connection or try again.
+                  No turns came back. Check your connection and try again.
                 </p>
               ) : null}
 
@@ -620,7 +619,7 @@ export default function Step5RouteComplete({
                     </span>
                   </span>
                   <span className="font-dm text-[11px] font-normal leading-snug text-pace-ink/75">
-                    Garmin · Coros · Apple Watch · Suunto · most Strava imports
+                    Garmin · Coros · Apple Watch · Suunto · Strava
                   </span>
                 </button>
                 {/* same choices as a gallery route (Ralph, Dec 26: straight to a running app) */}
@@ -705,7 +704,7 @@ export default function Step5RouteComplete({
                       {animBusy ? "Recording…" : "Animation (.webm)"}
                     </span>
                     <span className="font-dm text-[10px] font-normal leading-snug text-pace-muted">
-                      4-second video — great for Instagram / Strava social
+                      4-second video for Instagram
                     </span>
                   </button>
                 )}

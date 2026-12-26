@@ -1,5 +1,6 @@
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
+import SiteFooter from "../../components/SiteFooter";
 
 const H2 = "mt-10 font-pace-heading text-xl uppercase tracking-wide text-pace-blue sm:text-2xl";
 
@@ -7,7 +8,7 @@ export default function HowPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-white px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-white px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-3xl">
           <div className="flex items-center gap-3">
             <span className="h-0.5 w-9 bg-pace-yellow" aria-hidden />
@@ -118,6 +119,7 @@ export default function HowPage() {
           </div>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

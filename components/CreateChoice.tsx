@@ -42,7 +42,7 @@ export default function CreateChoice() {
           </span>
           <span>
             <span className="block font-pace-heading text-2xl uppercase tracking-wide">Draw</span>
-            <span className="mt-1 block text-sm text-pace-muted">{unfinished ? "Your last drawing is right where you left it." : "Tap out your own route on the map. Works in 5 cities."}</span>
+            <span className="mt-1 block text-sm text-pace-muted">{unfinished ? "Your last drawing is right where you left it." : "Draw your own route on the map. Works in 5 cities."}</span>
           </span>
         </Link>
       </div>

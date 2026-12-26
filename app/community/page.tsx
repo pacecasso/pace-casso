@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
+import SiteFooter from "../../components/SiteFooter";
 import { Avatar } from "../../components/PcrCard";
 import { kv } from "../../lib/kv";
 import { communityProfiles, type PublicProfile } from "../../lib/profiles";
@@ -30,7 +31,7 @@ export default async function CommunityPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-3xl">
           <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">Community</h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-pace-muted">
@@ -86,6 +87,7 @@ export default async function CommunityPage() {
           </p>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

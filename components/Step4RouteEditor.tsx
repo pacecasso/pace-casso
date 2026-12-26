@@ -1111,7 +1111,7 @@ export default function Step4RouteEditor({
           );
           if (!seen) {
             setDeleteHint(
-              "Handle removed — line preserved. Delete more to simplify, or edit waypoints to reshape.",
+              "Dot gone, line stays. Drag the other dots to change the shape.",
             );
             window.localStorage.setItem(
               "pacecasso-step4-middle-delete-hint-v1",
@@ -1774,23 +1774,23 @@ export default function Step4RouteEditor({
   const canReverseRouteDirection =
     !routeLooksClosed && waypoints.length >= 2 && !spurBusy;
   const makeStartTitle = !routeLooksClosed
-    ? "Only closed loops can rotate the starting point. Use Reverse for open routes."
+    ? "Only a loop can start anywhere. Use Reverse to start at the other end."
     : shiftSelectedIndices.length > 1
-      ? "Select only one waypoint (Shift+click others off)"
+      ? "Pick just one point"
       : makeStartCandidateIndex === 0
-        ? "This point is already the start"
-        : "Rotate the route so the selected waypoint is first (same path, new beginning)";
+        ? "It starts here already"
+        : "Start the run at this point";
   const reverseRouteTitle = routeLooksClosed
-    ? "Closed loops use Set start to choose the beginning."
-    : "Reverse the open route direction without changing its shape.";
+    ? "This is a loop. Use Set start instead."
+    : "Run it the other way round.";
   const canCompleteRoute =
     waypoints.length >= 2 && spurLegIndices.length === 0 && !spurBusy;
   const completeRouteTitle =
     spurLegIndices.length > 0
-      ? "Re-snap the amber dashed segment before exporting."
+      ? "Fix the amber dashes first."
       : waypoints.length < 2
-        ? "Add at least two waypoints before finishing."
-        : "Finish this runnable route.";
+        ? "Add at least two points first."
+        : "All done? Get your files.";
 
   return (
     <MapStepSplitLayout

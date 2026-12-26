@@ -1,5 +1,6 @@
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
+import SiteFooter from "../../components/SiteFooter";
 import CuratedRunCard from "../../components/CuratedRunCard";
 import GalleryTabs from "../../components/GalleryTabs";
 import { CLASSIC_RUNS } from "../../lib/allRuns";
@@ -9,7 +10,7 @@ export default function GalleryPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-5xl">
           <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
             Gallery
@@ -58,6 +59,7 @@ export default function GalleryPage() {
           </div>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

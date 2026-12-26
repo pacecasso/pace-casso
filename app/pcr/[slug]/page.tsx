@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import MarketingNav from "../../../components/MarketingNav";
+import SiteFooter from "../../../components/SiteFooter";
 import PcrCard, { Avatar } from "../../../components/PcrCard";
 import { kv } from "../../../lib/kv";
 import { publicProfile } from "../../../lib/profiles";
@@ -35,7 +36,7 @@ export default async function PcrGalleryPage({ params }: Props) {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-3xl">
           <div className="flex items-center gap-4">
             <Avatar photo={p.photo} name={p.name} className="h-20 w-20 text-4xl sm:h-24 sm:w-24" />
@@ -66,6 +67,7 @@ export default async function PcrGalleryPage({ params }: Props) {
           </div>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

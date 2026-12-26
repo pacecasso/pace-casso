@@ -3,6 +3,7 @@ import Link from "next/link";
 import CuratedRunCard from "../../components/CuratedRunCard";
 import GalleryTabs from "../../components/GalleryTabs";
 import MarketingNav from "../../components/MarketingNav";
+import SiteFooter from "../../components/SiteFooter";
 import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
 import { cardReward } from "../../lib/rewardCampaigns";
 
@@ -16,7 +17,7 @@ export default function BrandedPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-5xl">
           <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">Branded</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
@@ -43,6 +44,7 @@ export default function BrandedPage() {
           </div>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

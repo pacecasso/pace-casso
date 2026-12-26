@@ -46,7 +46,7 @@ import type { TapRouteState } from "../lib/tapRoute";
 import { centroidLatLng, latLngPathToNormalizedContour } from "../lib/latLngPathToNormalizedContour";
 import StepSourceChoice from "./StepSourceChoice";
 import BrandLogo from "./BrandLogo";
-import SocialLinks from "./SocialLinks";
+import SiteFooter from "./SiteFooter";
 
 type StepNum = DisplayStepNum;
 
@@ -376,7 +376,15 @@ export default function WorkflowController() {
     setCurrentStep(sourceKind === "freehand" ? 0 : 1);
   }, [clearPlacedRouteData, sourceKind]);
 
-  const { stepNum, total, label } = getStepDisplay(currentStep, sourceKind ?? (currentStep === 0 ? "freehand" : null));
+  const flow =
+    sourceKind === "freehand"
+      ? freehandStyle
+      : sourceKind === null && currentStep === 0
+        ? "tap"
+        : currentStep <= 1 || anchorLocation?.preferredSnappedRoute?.readyMade
+          ? "ready"
+          : "shape";
+  const { stepNum, total, label } = getStepDisplay(currentStep, flow);
   const displayLabel = label;
 
   const showHeaderStartOver =
@@ -887,40 +895,7 @@ export default function WorkflowController() {
       </section>
 
       {!isMapWorkspaceStep ? (
-        <footer className="mt-auto border-t border-pace-line bg-pace-warm px-[clamp(1.25rem,4vw,2.5rem)] py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-xs text-pace-muted font-dm">
-        <Link
-          href="/landing.html"
-
-          prefetch={false}
-          className="font-bebas tracking-[0.18em] text-pace-yellow transition hover:text-pace-ink"
-        >
-          PaceCasso
-        </Link>
-        <span aria-hidden> · </span>
-        <Link
-          href="/help"
-          className="pace-tap font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
-        >
-          Help
-        </Link>
-        <span aria-hidden> · </span>
-        <Link
-          href="/privacy"
-          className="pace-tap font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
-        >
-          Privacy
-        </Link>
-        <span aria-hidden> · </span>
-        <Link
-          href="/contact"
-          className="pace-tap font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow"
-        >
-          Contact
-        </Link>
-        <SocialLinks />
-        <span aria-hidden> · </span>
-        Design. Run. Repeat.
-        </footer>
+        <SiteFooter />
       ) : null}
     </main>
   );

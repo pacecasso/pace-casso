@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import MarketingNav from "../../components/MarketingNav";
+import SiteFooter from "../../components/SiteFooter";
 import { checkRun, parseRun, type RunCheck } from "../../lib/runCheck";
 import { kmAndMiles, runClock, runProblemText } from "../../lib/runMessages";
 import { RUN_TEST_ROUTE } from "../../lib/runTestRoute";
@@ -47,7 +48,7 @@ export default function RunTestPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-2xl">
           <h1 className="font-pace-heading text-2xl uppercase tracking-wide text-pace-blue sm:text-3xl">Run check test</h1>
           <p className="mt-2 text-sm leading-relaxed">
@@ -125,6 +126,7 @@ export default function RunTestPage() {
           <p className="mt-2 text-xs text-pace-muted">Green dashes: the route. Red: your run.</p>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

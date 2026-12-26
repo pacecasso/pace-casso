@@ -1,5 +1,6 @@
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
+import SiteFooter from "../../components/SiteFooter";
 import { CITY_PRESETS } from "../../lib/cityPresets";
 
 export default function HelpPage() {
@@ -8,7 +9,7 @@ export default function HelpPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-2xl">
           <h1 className="font-pace-heading text-2xl uppercase tracking-wide text-pace-blue sm:text-3xl">
             Help
@@ -80,7 +81,8 @@ export default function HelpPage() {
           <Section title="Where do I start?">
             <p>
               Hit <Link href="/create" className="font-semibold text-pace-blue underline-offset-2 hover:underline">Create</Link>, then{" "}
-              <strong className="text-pace-ink">Draw</strong>. Tap the map and the route follows the streets.
+              <strong className="text-pace-ink">Draw</strong>. Tap the map and the route follows the streets. Want to draw anywhere? Switch to{" "}
+              <strong className="text-pace-ink">Freehand</strong>.
             </p>
           </Section>
 
@@ -98,8 +100,7 @@ export default function HelpPage() {
 
           <Section title="Can you find a spot for me?">
             <p>
-              Yep. <strong className="text-pace-ink">Auto-find placement</strong>{" "}checks the whole city.{" "}
-              <strong className="text-pace-ink">Refine around my placement</strong>{" "}stays close to where you put it.
+              Yep, if you upload a picture. We try spots all over the city and keep the best ones. Draw it yourself and it stays where you put it.
             </p>
           </Section>
 
@@ -122,6 +123,7 @@ export default function HelpPage() {
           </Section>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

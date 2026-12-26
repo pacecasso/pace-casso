@@ -1,11 +1,12 @@
 import MarketingNav from "../../components/MarketingNav";
+import SiteFooter from "../../components/SiteFooter";
 import { SOCIAL_LINKS } from "../../lib/siteConfig";
 
 export default function ContactPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
         <div className="mx-auto max-w-2xl">
           <h1 className="font-pace-heading text-2xl uppercase tracking-wide text-pace-blue sm:text-3xl">
             Contact
@@ -32,6 +33,7 @@ export default function ContactPage() {
           </p>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

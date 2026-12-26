@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Help",
-  description:
-    "Draft saving, Mapbox directions, GPX export, and city coverage for PaceCasso.",
+  description: "Quick answers about pictures, routes and getting them on your watch.",
 };
 
 export default function HelpLayout({ children }: { children: ReactNode }) {

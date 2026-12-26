@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "How it works",
-  description:
-    "Design your route on the map, snap it to runnable streets, fine-tune waypoints, export GPX for your watch, then share your line.",
+  description: "Pick a route, run it, get credit. Here's how PaceCasso works.",
 };
 
 export default function HowLayout({ children }: { children: ReactNode }) {

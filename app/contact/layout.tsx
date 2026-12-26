@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Contact PaceCasso for product questions or partnerships.",
+  description: "Questions, ideas, want your logo on here? Say hi.",
 };
 
 export default function ContactLayout({ children }: { children: ReactNode }) {
