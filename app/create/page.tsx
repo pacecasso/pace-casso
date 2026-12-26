@@ -1,19 +1,14 @@
-"use client";
+import CreateChoice from "../../components/CreateChoice";
+import MarketingNav from "../../components/MarketingNav";
 
-import dynamic from "next/dynamic";
-
-const WorkflowController = dynamic(
-  () => import("../../components/WorkflowController"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex min-h-screen items-center justify-center bg-pace-warm font-dm text-sm text-pace-muted">
-        Loading…
-      </div>
-    ),
-  },
-);
-
+/** CREATE leads here: UPLOAD a picture (/draw) or DRAW on the map (/create/draw) */
 export default function CreatePage() {
-  return <WorkflowController />;
+  return (
+    <>
+      <MarketingNav />
+      <main className="min-h-screen bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+        <CreateChoice />
+      </main>
+    </>
+  );
 }

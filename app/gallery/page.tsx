@@ -20,7 +20,7 @@ export default function GalleryPage() {
           <GalleryTabs here="gallery" />
 
           <h2 className="mt-8 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
-            Made with Draw My Logo
+            Made here
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
             Every one of these started as a picture.
@@ -52,8 +52,8 @@ export default function GalleryPage() {
             <p className="max-w-md text-sm text-pace-muted">
               Got your own idea?
             </p>
-            <Link href="/draw" className="pace-btn-primary px-8">
-              Draw my logo
+            <Link href="/create" className="pace-btn-primary px-8">
+              Create
             </Link>
           </div>
         </div>

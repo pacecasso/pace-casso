@@ -719,7 +719,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
   return (
     <div>
       <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
-        Draw my logo
+        Upload a picture
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
         <strong className="font-semibold text-pace-ink">New York City only for now.</strong>{" "}Upload a picture and we&apos;ll turn it into a run. Bold and simple works best.

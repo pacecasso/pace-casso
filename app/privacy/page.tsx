@@ -14,7 +14,7 @@ export default function PrivacyPage() {
             We&apos;re small and still testing. Here&apos;s what we keep, in plain words. A full policy will follow.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Draw My Logo.</strong>{" "}Your picture goes to our computer, which draws the route. We keep a copy to get better at it, with no end date for now, and never publish it. Anyone with the link can open your results page, for 60 days. Want a picture gone? Email <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">hello@pacecasso.com</a>.
+            <strong className="text-pace-ink">Pictures you upload.</strong>{" "}Your picture goes to our computer, which draws the route. We keep a copy to get better at it, with no end date for now, and never publish it. Anyone with the link can open your results page, for 60 days. Want a picture gone? Email <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">hello@pacecasso.com</a>.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             <strong className="text-pace-ink">Sketching on the map.</strong>{" "}Your sketch stays in your browser. Its shape goes to our server and to Mapbox, for street directions. Photos and placement ideas may also go to an AI service.

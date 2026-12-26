@@ -11,17 +11,23 @@ type Props = {
   selectedCityId: string;
   onSelectCityId: (id: string) => void;
   onContinue: () => void;
+  /** the ready routes and starter shapes */
+  onPickShape: () => void;
 };
 
 export default function StepCityGate({
   selectedCityId,
   onSelectCityId,
   onContinue,
+  onPickShape,
 }: Props) {
   const preset = CITY_PRESETS[selectedCityId] ?? CITY_PRESETS[DEFAULT_CITY_ID];
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-3 py-4 sm:gap-5 sm:py-6">
+      <Link href="/create" className="pace-link-back">
+        ← Upload or draw
+      </Link>
       <div className="flex flex-col items-center gap-1 text-center">
         <p className="flex items-center gap-2 font-bebas text-xs tracking-[0.2em] text-pace-yellow">
           <span className="inline-block h-px w-6 bg-pace-yellow" aria-hidden />
@@ -70,23 +76,16 @@ export default function StepCityGate({
         onClick={onContinue}
         className="pace-btn-primary px-8"
       >
-        Continue with {preset.label}
+        Draw in {preset.label}
       </button>
 
-      {/* Nov 9 cold review: the wizard asked for a city, then "From a photo"
-          went to /draw, which only covers New York and ignores the choice.
-          Say so before anyone picks, and let a photo skip the wizard. */}
-      {/* Nov 24 blind review: the upload was "a small text link under the
-          button"; it is the main thing a logo owner came for, so it gets its
-          own box and a real button. */}
-      <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-xl border border-pace-line bg-pace-white p-4 text-center">
-        <p className="font-dm text-xs leading-relaxed text-pace-muted sm:text-sm">
-          Got a logo or picture? Uploads are New York City only for now.
-        </p>
-        <Link href="/draw" className="pace-btn-ghost pace-btn-ghost--sm">
-          Upload a picture →
-        </Link>
-      </div>
+      <button
+        type="button"
+        onClick={onPickShape}
+        className="pace-tap text-sm font-semibold text-pace-blue underline underline-offset-2"
+      >
+        Or start from a ready-made shape
+      </button>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Draw my logo",
+  title: "Upload a picture",
   description: "Upload a logo or a picture and get runnable routes that draw it across New York City streets.",
 };
 

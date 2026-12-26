@@ -445,7 +445,7 @@ export default function StepTapRoute({
               onClick={onSwitchToSketch}
               className="pace-tap mt-3 block font-dm text-[11px] font-semibold text-pace-blue underline-offset-2 hover:underline max-lg:mt-1 max-lg:text-[13px]"
             >
-              Rather sketch it freehand?
+              Rather draw freehand?
             </button>
           ) : null}
         </>

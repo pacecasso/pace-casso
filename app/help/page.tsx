@@ -17,7 +17,7 @@ export default function HelpPage() {
             Quick answers. New here? Start with <Link href="/how" className="font-semibold text-pace-blue underline-offset-2 hover:underline">How It Works</Link>.
           </p>
 
-          <h2 className="mt-10 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">Draw my logo</h2>
+          <h2 className="mt-10 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">Upload a picture</h2>
 
           <Section title="What pictures work best?">
             <p>
@@ -75,7 +75,14 @@ export default function HelpPage() {
             </p>
           </Section>
 
-          <h2 className="mt-12 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">Sketch it yourself</h2>
+          <h2 className="mt-12 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">Draw it yourself</h2>
+
+          <Section title="Where do I start?">
+            <p>
+              Hit <Link href="/create" className="font-semibold text-pace-blue underline-offset-2 hover:underline">Create</Link>, then{" "}
+              <strong className="text-pace-ink">Draw</strong>. Tap the map and the route follows the streets.
+            </p>
+          </Section>
 
           <Section title="Which cities?">
             <p>

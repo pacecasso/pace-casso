@@ -34,7 +34,7 @@ export default function CreateError({
           Try again
         </button>
         <Link
-          href="/create"
+          href="/create/draw"
           className="rounded-lg bg-pace-yellow px-5 py-2.5 text-sm font-semibold text-pace-ink transition hover:opacity-90"
         >
           Reload create

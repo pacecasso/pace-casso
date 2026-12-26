@@ -148,14 +148,14 @@ export default function WorkflowController() {
 
 
   useLayoutEffect(() => {
-    // "Start Creating" (?new=1) always begins fresh: drop any saved draft
+    // DRAW on /create (?new=1) always begins fresh: drop any saved draft
     // before hydrating, so nobody lands mid-flow in someone else's design.
     if (
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).get("new") === "1"
     ) {
       clearCreateDraft();
-      window.history.replaceState(null, "", "/create");
+      window.history.replaceState(null, "", "/create/draw");
       setDraftHydrated(true);
       return;
     }
@@ -343,10 +343,11 @@ export default function WorkflowController() {
     setSketchApproved(false);
     clearPlacedRouteData();
     setSourceKind(null);
-    setCurrentStep(1);
-  }, [clearPlacedRouteData]);
+    // drawing by hand starts right after the city; the shape list only leads to ready-made ones
+    setCurrentStep(sourceKind === "freehand" ? 0 : 1);
+  }, [clearPlacedRouteData, sourceKind]);
 
-  const { stepNum, total, label } = getStepDisplay(currentStep, sourceKind);
+  const { stepNum, total, label } = getStepDisplay(currentStep, sourceKind ?? (currentStep === 0 ? "freehand" : null));
   const displayLabel = label;
 
   const showHeaderStartOver =
@@ -591,18 +592,7 @@ export default function WorkflowController() {
           <StepCityGate
             selectedCityId={selectedCityId}
             onSelectCityId={handleSelectCityId}
-            onContinue={() => setCurrentStep(1)}
-          />
-        )}
-
-        {currentStep === 1 && (
-          <StepSourceChoice
-            onBack={() => setCurrentStep(0)}
-            onChooseImage={() => {
-              // every photo goes through /draw, the GPU pipeline
-              window.location.assign("/draw");
-            }}
-            onChooseFreehand={() => {
+            onContinue={() => {
               setSourceKind("freehand");
               setContourCoordinates(null);
               setUploadedImageBase64(null);
@@ -611,6 +601,13 @@ export default function WorkflowController() {
               clearPlacedRouteData();
               setCurrentStep(2);
             }}
+            onPickShape={() => setCurrentStep(1)}
+          />
+        )}
+
+        {currentStep === 1 && (
+          <StepSourceChoice
+            onBack={() => setCurrentStep(0)}
             cityPreset={cityPreset}
             onPickReadyRoute={handlePickReadyRoute}
             onPickAreaTemplate={(contour) => {

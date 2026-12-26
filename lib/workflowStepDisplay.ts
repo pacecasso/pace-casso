@@ -6,7 +6,7 @@ const IMAGE_FLOW: StepNum[] = [0, 1, 2, 3, 4, 5, 6];
 
 const IMAGE_LABELS = [
   "Pick city",
-  "How you’ll draw",
+  "Pick a shape",
   "Trace your shape",
   "Place on map",
   "Snap to streets",
@@ -14,11 +14,10 @@ const IMAGE_LABELS = [
   "Export & share",
 ] as const;
 
-const FREEHAND_ORDER: StepNum[] = [0, 1, 2, 4, 5, 6];
+const FREEHAND_ORDER: StepNum[] = [0, 2, 4, 5, 6];
 
 const FREEHAND_LABELS = [
   "Pick city",
-  "How you’ll draw",
   "Draw on map",
   "Snap to streets",
   "Tune your route",

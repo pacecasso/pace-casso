@@ -450,8 +450,8 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
               gallery
             </Link>
             , or{" "}
-            <Link href="/draw" className="text-pace-blue underline underline-offset-2">
-              draw your own
+            <Link href="/create" className="text-pace-blue underline underline-offset-2">
+              create your own
             </Link>
             .
           </p>

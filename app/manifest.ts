@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "PaceCasso",
     short_name: "PaceCasso",
     description: "Upload a logo or a picture and get a running route that draws it on New York City streets.",
-    start_url: "/draw",
+    start_url: "/create",
     scope: "/",
     display: "standalone",
     background_color: "#f7f4ee",

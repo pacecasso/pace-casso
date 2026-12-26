@@ -121,56 +121,37 @@ test.describe("smoke", () => {
     ).toBeVisible();
   });
 
-  test("landing has one main button, to the logo upload", async ({ page }) => {
+  test("landing has one main button, Create", async ({ page }) => {
     await page.goto("/landing.html");
     await expect(
-      page.locator("#site-nav").getByRole("link", { name: "Draw My Logo", exact: true }),
-    ).toHaveAttribute("href", "/draw");
+      page.locator("#site-nav").getByRole("link", { name: "Create", exact: true }),
+    ).toHaveAttribute("href", "/create");
   });
 
-  test("create flow shows city gate", async ({ page }) => {
+  test("create offers upload and draw", async ({ page }) => {
     await page.goto("/create");
-    // Button label is "Continue with {preset.label}" after the multi-city
-    // rewrite — accept both forms (future-proofing against a label tweak).
-    await expect(
-      page.getByRole("button", { name: /^Continue\b/ }),
-    ).toBeVisible({ timeout: 30_000 });
-  });
-
-  test("city gate says photos are New York only and links straight to /draw", async ({ page }) => {
-    await page.goto("/create");
-    await expect(page.getByText(/New York City only\s+for now/)).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("link", { name: /Upload a picture/ }).click();
+    await expect(page.getByRole("link", { name: /^Draw / })).toBeVisible();
+    await page.getByRole("link", { name: /^Upload .*New York City only/ }).click();
     await expect(page).toHaveURL(/\/draw$/);
     await expect(page.getByText("New York City only for now.")).toBeVisible();
     await expect(page.getByText("Choose picture")).toBeVisible();
   });
 
-  test("create flow reaches artwork upload screen", async ({ page }) => {
+  test("draw goes from the city straight to the map, and back", async ({ page }) => {
     await page.goto("/create");
-    await page.getByRole("button", { name: /^Continue\b/ }).click();
-    await expect(
-      page.getByRole("button", { name: /From a photo/i }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Draw on the map/i }),
-    ).toBeVisible();
-
-    // every photo goes to /draw (the GPU pipeline)
-    await page.getByRole("button", { name: /From a photo/i }).click();
-    await expect(page).toHaveURL(/\/draw$/);
-    await expect(page.getByText("Choose picture")).toBeVisible();
+    await page.getByRole("link", { name: /^Draw / }).click();
+    await page.locator("#city-picker").selectOption("chicago", { timeout: 30_000 });
+    await page.getByRole("button", { name: /^Draw in Chicago/ }).click();
+    await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.locator("#city-picker")).toBeVisible();
   });
 
-  test("non-NYC city sends photos to /draw too", async ({ page }) => {
-    await page.goto("/create");
-    await page.locator("#city-picker").selectOption("chicago");
-    await page.getByRole("button", { name: /^Continue\b/ }).click();
-    const photo = page.getByRole("button", { name: /From a photo/i });
-    await expect(photo).toContainText("New York only for now");
-    await photo.click();
-    await expect(page).toHaveURL(/\/draw$/);
-    await expect(page.getByText("Choose picture")).toBeVisible();
+  test("ready-made shapes are still there", async ({ page }) => {
+    await page.goto("/create/draw");
+    await page.getByRole("button", { name: /ready-made shape/ }).click({ timeout: 30_000 });
+    await expect(page.getByText("Ready-to-run artwork")).toBeVisible();
+    await expect(page.getByText("Starter shapes")).toBeVisible();
   });
 
   test("help page loads", async ({ page }) => {

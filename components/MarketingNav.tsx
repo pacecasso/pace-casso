@@ -43,7 +43,7 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
           >
             Home
           </Link>
-          {/* the logo upload is the yellow button; sketching by hand is linked from Home, How It Works and Help */}
+          {/* the yellow button, Create, leads to both: upload a picture, or draw on the map */}
           <Link
             href="/rewards"
             className="pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-ink transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]"
@@ -90,10 +90,9 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
             {cta.label}
           </a>
         ) : (
-          /* Dec 25: this was "Start Creating", which led to the sketching tool
-             while the menu said "Draw My Logo". One main button, one place. */
-          <Link href="/draw" className={CTA_CLASS}>
-            Draw My Logo
+          /* Ralph, Dec 26: just CREATE, and it leads to UPLOAD or DRAW */
+          <Link href="/create" className={CTA_CLASS}>
+            Create
           </Link>
         )}
       </div>

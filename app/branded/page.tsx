@@ -37,8 +37,8 @@ export default function BrandedPage() {
 
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-10 text-center">
             <p className="max-w-md text-sm text-pace-muted">Want to run your own logo?</p>
-            <Link href="/draw" className="pace-btn-primary px-8">
-              Draw my logo
+            <Link href="/create" className="pace-btn-primary px-8">
+              Create
             </Link>
           </div>
         </div>

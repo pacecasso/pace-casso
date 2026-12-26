@@ -36,12 +36,12 @@ export default function HowPage() {
             <Choice href="/gallery" title="Run a picture" link="Open the gallery">
               Rabbit, anchor, smiley. Ready to go.
             </Choice>
-            <Choice href="/draw" title="Run your own" link="Draw my logo">
-              Upload it, we put it on the streets.
+            <Choice href="/create" title="Run your own" link="Create">
+              Upload a picture, or draw it yourself.
             </Choice>
           </ul>
 
-          <h2 className={H2}>Drawing your own?</h2>
+          <h2 className={H2}>Uploading a picture?</h2>
           <ol className="mt-4 flex flex-col gap-4">
             <StepCard
               num="A"
@@ -104,10 +104,10 @@ export default function HowPage() {
               Pick a route
             </Link>
             <Link
-              href="/create?new=1"
+              href="/create/draw?new=1"
               className="font-bebas text-sm tracking-[0.14em] text-pace-blue underline-offset-4 hover:underline"
             >
-              Or sketch it yourself, in 5 cities
+              Or draw it yourself, in 5 cities
             </Link>
             <Link
               href="/help"
