@@ -112,12 +112,39 @@ export default function StepTapRoute({
   const [past, setPast] = useState<TapRouteState[]>([]);
   const [future, setFuture] = useState<TapRouteState[]>([]);
   const [mode, setMode] = useState<"streets" | "freehand">("streets");
+  /**
+   * Freehand with a mouse has no second finger to move the map with: the
+   * "Move map" button, or holding Space, puts the pen down meanwhile.
+   */
+  const [moveMap, setMoveMap] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const moving = mode === "freehand" && (moveMap || spaceHeld);
   /** Freehand lines are never checked against streets: say so on every switch. */
   const [freehandNote, setFreehandNote] = useState(false);
   const switchMode = useCallback((next: "streets" | "freehand") => {
     setMode(next);
-    setFreehandNote(next === "freehand");
-  }, []);
+    setMoveMap(false);
+    setSpaceHeld(false);
+    if (next !== mode) setFreehandNote(next === "freehand");
+  }, [mode]);
+  useEffect(() => {
+    if (mode !== "freehand") return;
+    const onSpace = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || isTypingTarget(e.target)) return;
+      // Not a page scroll, nor a press of the button clicked last.
+      e.preventDefault();
+      if (!e.repeat) setSpaceHeld(e.type === "keydown");
+    };
+    const release = () => setSpaceHeld(false);
+    window.addEventListener("keydown", onSpace);
+    window.addEventListener("keyup", onSpace);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", onSpace);
+      window.removeEventListener("keyup", onSpace);
+      window.removeEventListener("blur", release);
+    };
+  }, [mode]);
   useEffect(() => {
     if (!freehandNote) return;
     const t = window.setTimeout(() => setFreehandNote(false), FREEHAND_NOTE_MS);
@@ -245,14 +272,14 @@ export default function StepTapRoute({
   const handleMapClick = useCallback(
     (at: LatLng, e: LeafletMouseEvent) => {
       // A click that only dismissed the menu must not also add a point.
-      if (menu || Date.now() - menuClosedAtRef.current < 400) return;
+      if (moving || menu || Date.now() - menuClosedAtRef.current < 400) return;
       const oe = e.originalEvent;
       // Ctrl / Cmd: one straight leg (onthegomap's control-click).
       const flip = Boolean(oe && (oe.ctrlKey || oe.metaKey));
       const legMode: LegMode = flip ? "straight" : "streets";
       commit(addPoint(routeRef.current, at, legMode));
     },
-    [commit, menu],
+    [commit, menu, moving],
   );
 
   const handleStroke = useCallback(
@@ -285,13 +312,13 @@ export default function StepTapRoute({
         return;
       }
       // Tapping the start closes the loop, like routing "back to here".
-      if (index === 0 && r.points.length >= 3 && !isClosedLoop(r)) {
+      if (!moving && index === 0 && r.points.length >= 3 && !isClosedLoop(r)) {
         commit(closeLoop(r, "streets"));
         return;
       }
       setSelected((s) => (s === index ? null : index));
     },
-    [commit],
+    [commit, moving],
   );
 
   const handlePointDragEnd = useCallback(
@@ -441,7 +468,7 @@ export default function StepTapRoute({
               Draw your route
             </span>
             <span className="font-dm text-[11px] leading-snug text-pace-muted">
-              {mode === "freehand" ? "Drag on the map to draw." : "Tap the map. We follow the streets."}
+              {moving ? "Drag to move the map." : mode === "freehand" ? "Drag on the map to draw." : "Tap the map. We follow the streets."}
             </span>
           </div>
           {/* a phone shows this panel above the map: with the tips open it left a
@@ -469,7 +496,8 @@ export default function StepTapRoute({
               <strong className="text-pace-ink">Freehand</strong>{" "}goes wherever you draw, good for parks. We don&apos;t check if you can run it.
             </li>
             <li>
-              In Freehand, two fingers move the map. With a mouse, scroll to zoom.
+              Moving the map in Freehand: two fingers on a phone. On a computer, press{" "}
+              <strong className="text-pace-ink">Move map</strong>{" "}or hold the space bar and drag.
             </li>
             <li>
               Tap the <span className="font-semibold text-green-700">green start</span>{" "}
@@ -482,7 +510,7 @@ export default function StepTapRoute({
             </p>
           ) : null}
           <p className="mt-3 hidden font-dm text-[10px] text-pace-muted lg:block">
-            Keys: Z undo · Y redo · Del remove point · R streets or freehand · V reverse · F fit · U km/mi
+            Keys: Z undo · Y redo · Del remove point · R streets or freehand · Space move map · V reverse · F fit · U km/mi
           </p>
           {onSwitchToSketch ? (
             <button
@@ -525,7 +553,7 @@ export default function StepTapRoute({
             onPointDragEnd={handlePointDragEnd}
             onLineDragInsert={handleLineDragInsert}
             onContextMenu={setMenu}
-            freehand={mode === "freehand"}
+            freehand={mode === "freehand" && !moving}
             onStroke={handleStroke}
             onFreehandTap={handleFreehandTap}
           />
@@ -581,11 +609,19 @@ export default function StepTapRoute({
               words
               label="Freehand"
               shortcut="R"
-              active={mode === "freehand"}
+              active={mode === "freehand" && !moving}
               onClick={() => switchMode("freehand")}
             >
               {Icons.pencil}
             </PillButton>
+            {mode === "freehand" ? (
+              /* only where there is a mouse: fingers already move the map */
+              <span className="hidden [@media(any-pointer:fine)]:contents">
+                <PillButton words label="Move map" shortcut="hold Space" active={moving} onClick={() => setMoveMap((m) => !m)}>
+                  {Icons.move}
+                </PillButton>
+              </span>
+            ) : null}
           </MapPill>
 
           <MapPill className="bottom-3 left-3">
@@ -624,7 +660,7 @@ export default function StepTapRoute({
             </div>
             {nPoints === 0 || (mode === "freehand" && !route.modes.some(isDrawn)) ? (
               <p className="rounded-full bg-pace-ink/80 px-3 py-1.5 font-dm text-xs font-semibold text-white shadow">
-                {mode === "freehand" ? "Drag to draw your line" : "Tap the map to place your start"}
+                {moving ? "Drag to move the map" : mode === "freehand" ? "Drag to draw your line" : "Tap the map to place your start"}
               </p>
             ) : null}
           </div>

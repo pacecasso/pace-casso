@@ -75,6 +75,12 @@ export const Icons = {
       <circle cx="19" cy="5" r="1.8" fill="currentColor" />
     </svg>
   ),
+  move: (
+    <svg viewBox="0 0 24 24" width="18" height="18" {...sw}>
+      <path d="M12 3v18M3 12h18" />
+      <path d="M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5" />
+    </svg>
+  ),
   pencil: (
     <svg viewBox="0 0 24 24" width="18" height="18" {...sw}>
       <path d="M4 20l1-4L16 5l3 3L8 19z" />
