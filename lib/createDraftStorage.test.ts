@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {
   clearCreateDraft,
+  hasDrawing,
+  type Drawings,
   loadCreateDraft,
   reconcileDraft,
   saveCreateDraft,
@@ -213,6 +215,30 @@ assert.equal(staleSourceOnly.sketchApproved, false);
 assert.equal(staleSourceOnly.anchorLocation, null);
 assert.equal(staleSourceOnly.snappedRoute, null);
 assert.equal(staleSourceOnly.uploadedImageBase64, null);
+
+// hand drawings survive a save and load, per city; broken ones are dropped
+const drawings: Drawings = {
+  manhattan: {
+    tap: {
+      points: [[40.78, -73.97], [40.79, -73.96], [40.78, -73.95]],
+      modes: ["streets", { drawn: [[40.785, -73.958]] }],
+    },
+  },
+  chicago: { sketch: [[[41.88, -87.63], [41.89, -87.62]]] },
+};
+const plain = {
+  currentStep: 2, selectedCityId: "manhattan", sourceKind: "freehand" as const, contourCoordinates: null,
+  sketchApproved: true, anchorLocation: null, snappedRoute: null, editedRoute: null, finalRoute: null, uploadedImageBase64: null,
+};
+saveCreateDraft({ ...plain, drawings, freehandStyle: "sketch" });
+assert.deepEqual(loadCreateDraft()?.drawings, drawings);
+assert.equal(loadCreateDraft()?.freehandStyle, "sketch");
+assert.equal(hasDrawing(drawings), true);
+assert.equal(hasDrawing({ manhattan: { tap: { points: [], modes: [] } } }), false);
+saveCreateDraft({ ...plain, drawings: { manhattan: { tap: { points: [[40.78, -73.97]], modes: ["streets"] } }, nowhere: drawings.chicago! } });
+assert.deepEqual(loadCreateDraft()?.drawings, {});
+saveCreateDraft(plain);
+assert.deepEqual(loadCreateDraft()?.drawings, {}, "drafts saved before this still open");
 
 clearCreateDraft();
 assert.equal(loadCreateDraft(), null);

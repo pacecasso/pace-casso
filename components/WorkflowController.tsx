@@ -18,10 +18,12 @@ import { readyRouteToLine } from "../lib/readyToRunRouteLibrary";
 import { safeRouteDistanceMeters } from "../lib/routeExport";
 import {
   clearCreateDraft,
+  hasDrawing,
   cityPresetFromDraftId,
   loadCreateDraft,
   reconcileDraft,
   saveCreateDraft,
+  type Drawings,
 } from "../lib/createDraftStorage";
 import { getStepDisplay, type StepNum as DisplayStepNum } from "../lib/workflowStepDisplay";
 import {
@@ -135,8 +137,22 @@ export default function WorkflowController() {
    * "sketch" = the older freehand pen that snaps afterwards.
    */
   const [freehandStyle, setFreehandStyle] = useState<"tap" | "sketch">("tap");
-  /** The tap route's points + leg modes, so Export → back reopens it as drawn. */
-  const [tapRouteDraft, setTapRouteDraft] = useState<TapRouteState | null>(null);
+  /**
+   * Everything drawn by hand, per city. Saved after every line; only "Start
+   * over" clears it (Ralph, Dec 26), not leaving the page and not "Back".
+   */
+  const [drawings, setDrawings] = useState<Drawings>({});
+  const tapRouteDraft = drawings[selectedCityId]?.tap ?? null;
+  const saveTapRoute = useCallback(
+    (tap: TapRouteState) =>
+      setDrawings((d) => ({ ...d, [selectedCityId]: { ...d[selectedCityId], tap } })),
+    [selectedCityId],
+  );
+  const saveSketch = useCallback(
+    (sketch: [number, number][][]) =>
+      setDrawings((d) => ({ ...d, [selectedCityId]: { ...d[selectedCityId], sketch } })),
+    [selectedCityId],
+  );
   const [snappedRoute, setSnappedRoute] = useState<RouteLineString | null>(
     null,
   );
@@ -148,22 +164,12 @@ export default function WorkflowController() {
 
 
   useLayoutEffect(() => {
-    // DRAW on /create (?new=1) always begins fresh: drop any saved draft
-    // before hydrating, so nobody lands mid-flow in someone else's design.
-    if (
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("new") === "1"
-    ) {
-      clearCreateDraft();
-      window.history.replaceState(null, "", "/create/draw");
-      setDraftHydrated(true);
-      return;
-    }
     const raw = loadCreateDraft();
+    setDrawings(raw?.drawings ?? {});
+    setFreehandStyle(raw?.freehandStyle ?? "tap");
     // Photo routes are made on /draw now. A saved draft still sitting in the
     // old photo-tracing steps (before a route exists) can't be resumed.
     if (raw && raw.sourceKind === "image" && Number(raw.currentStep) < 4) {
-      clearCreateDraft();
       setDraftHydrated(true);
       return;
     }
@@ -223,47 +229,49 @@ export default function WorkflowController() {
 
   useEffect(() => {
     if (!draftHydrated) return;
-    const id = window.setTimeout(() => {
-      const hasProgress =
-        currentStep > 0 ||
-        selectedCityId !== DEFAULT_CITY_ID ||
-        sourceKind !== null ||
-        (contourCoordinates != null && contourCoordinates.length > 0) ||
-        anchorLocation !== null ||
-        snappedRoute !== null ||
-        editedRoute !== null ||
-        finalRoute !== null;
+    // Right away, not after a pause: tapping Home straight after a line
+    // must not lose that line.
+    const hasProgress =
+      hasDrawing(drawings) ||
+      currentStep > 0 ||
+      selectedCityId !== DEFAULT_CITY_ID ||
+      sourceKind !== null ||
+      (contourCoordinates != null && contourCoordinates.length > 0) ||
+      anchorLocation !== null ||
+      snappedRoute !== null ||
+      editedRoute !== null ||
+      finalRoute !== null;
 
-      if (!hasProgress) {
-        clearCreateDraft();
-        return;
-      }
+    if (!hasProgress) {
+      clearCreateDraft();
+      return;
+    }
 
-      saveCreateDraft({
-        currentStep,
-        selectedCityId,
-        sourceKind,
-        contourCoordinates,
-        sketchApproved,
-        anchorLocation: anchorLocation
-          ? {
-              anchorLatLngs: anchorLocation.anchorLatLngs,
-              center: anchorLocation.center,
-              rotationDeg: anchorLocation.rotationDeg,
-              scale: anchorLocation.scale,
-              connectorSegmentIndices:
-                anchorLocation.connectorSegmentIndices ?? undefined,
-              preferredSnappedRoute:
-                anchorLocation.preferredSnappedRoute ?? undefined,
-            }
-          : null,
-        snappedRoute,
-        editedRoute,
-        finalRoute,
-        uploadedImageBase64,
-      });
-    }, 400);
-    return () => window.clearTimeout(id);
+    saveCreateDraft({
+      currentStep,
+      selectedCityId,
+      sourceKind,
+      contourCoordinates,
+      sketchApproved,
+      anchorLocation: anchorLocation
+        ? {
+            anchorLatLngs: anchorLocation.anchorLatLngs,
+            center: anchorLocation.center,
+            rotationDeg: anchorLocation.rotationDeg,
+            scale: anchorLocation.scale,
+            connectorSegmentIndices:
+              anchorLocation.connectorSegmentIndices ?? undefined,
+            preferredSnappedRoute:
+              anchorLocation.preferredSnappedRoute ?? undefined,
+          }
+        : null,
+      snappedRoute,
+      editedRoute,
+      finalRoute,
+      uploadedImageBase64,
+      drawings,
+      freehandStyle,
+    });
   }, [
     draftHydrated,
     currentStep,
@@ -276,6 +284,8 @@ export default function WorkflowController() {
     editedRoute,
     finalRoute,
     uploadedImageBase64,
+    drawings,
+    freehandStyle,
   ]);
 
   const resetWorkflowData = useCallback(() => {
@@ -288,7 +298,8 @@ export default function WorkflowController() {
     setEditedRoute(null);
     setFinalRoute(null);
     setSourceKind(null);
-    setTapRouteDraft(null);
+    setDrawings({});
+    setFreehandStyle("tap");
   }, []);
 
   const clearPlacedRouteData = useCallback(() => {
@@ -351,6 +362,7 @@ export default function WorkflowController() {
   const displayLabel = label;
 
   const showHeaderStartOver =
+    hasDrawing(drawings) ||
     currentStep > 0 ||
     sourceKind !== null ||
     selectedCityId !== DEFAULT_CITY_ID ||
@@ -646,10 +658,8 @@ export default function WorkflowController() {
           <StepTapRoute
             defaultCenter={cityPreset.defaultCenter}
             initialRoute={tapRouteDraft}
-            onBack={() => {
-              setTapRouteDraft(null);
-              goBackToSourcePicker();
-            }}
+            onRouteChange={saveTapRoute}
+            onBack={goBackToSourcePicker}
             onSwitchToSketch={() => setFreehandStyle("sketch")}
             onComplete={({ route, coordinates, distanceMeters }) => {
               // Already on streets, leg by leg: skip the snap and the editor
@@ -660,7 +670,7 @@ export default function WorkflowController() {
                 blockWaypoints: route.points,
                 preserveBlockWaypoints: true,
               };
-              setTapRouteDraft(route);
+              saveTapRoute(route);
               setContourCoordinates(
                 latLngPathToNormalizedContour(coordinates) as NormalizedPoint[],
               );
@@ -684,7 +694,9 @@ export default function WorkflowController() {
         {currentStep === 2 && sourceKind === "freehand" && freehandStyle === "sketch" && (
           <StepFreehandMapDraw
             defaultCenter={cityPreset.defaultCenter}
-            onBack={goBackToSourcePicker}
+            initialStrokes={drawings[selectedCityId]?.sketch}
+            onStrokesChange={saveSketch}
+            onBack={() => setFreehandStyle("tap")}
             onComplete={({ anchorLatLngs, contour, center }) => {
               setContourCoordinates(contour);
               setUploadedImageBase64(null);
@@ -825,7 +837,7 @@ export default function WorkflowController() {
               anchorLocation={anchorLocation}
               routeSource={sourceKind === "freehand" ? "freehand" : "image"}
               onBackToFineTune={() => {
-                if (sourceKind === "freehand" && tapRouteDraft) {
+                if (sourceKind === "freehand" && freehandStyle === "tap" && tapRouteDraft) {
                   setFinalRoute(null);
                   setCurrentStep(2);
                   return;

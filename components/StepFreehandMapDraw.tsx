@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { LatLngExpression } from "leaflet";
 import { flattenStrokesForSnap } from "../lib/flattenFreehandStrokes";
@@ -78,6 +78,9 @@ function trimSingletonTrailing(strokes: [number, number][][]): [number, number][
 
 type Props = {
   defaultCenter: [number, number];
+  initialStrokes?: [number, number][][];
+  /** After each finished line, so the sketch survives leaving the page. */
+  onStrokesChange?: (strokes: [number, number][][]) => void;
   onBack: () => void;
   onComplete: (payload: {
     anchorLatLngs: [number, number][];
@@ -88,18 +91,26 @@ type Props = {
 
 export default function StepFreehandMapDraw({
   defaultCenter,
+  initialStrokes,
+  onStrokesChange,
   onBack,
   onComplete,
 }: Props) {
   const [mode, setMode] = useState<"draw" | "pan">("pan");
-  const [strokes, setStrokes] = useState<[number, number][][]>([]);
+  const [strokes, setStrokes] = useState<[number, number][][]>(initialStrokes ?? []);
+  const strokingRef = useRef(false);
+  useEffect(() => {
+    if (!strokingRef.current) onStrokesChange?.(strokes);
+  }, [onStrokesChange, strokes]);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const leafletId = useLeafletContainerId();
   const lastInStrokeRef = useRef<[number, number] | null>(null);
 
   const finalizeOpenStroke = useCallback(() => {
     lastInStrokeRef.current = null;
-    setStrokes((prev) => trimSingletonTrailing(prev));
+    strokingRef.current = false;
+    // a new array each time, so the finished line gets saved
+    setStrokes((prev) => trimSingletonTrailing(prev).slice());
   }, []);
 
   const setModeSafe = useCallback(
@@ -115,6 +126,7 @@ export default function StepFreehandMapDraw({
   const onStrokeStart = useCallback((lat: number, lng: number) => {
     const p: [number, number] = [lat, lng];
     lastInStrokeRef.current = p;
+    strokingRef.current = true;
     setStrokes((prev) => {
       if (countPoints(prev) >= MAX_POINTS_TOTAL) return prev;
       return [...prev, [p]];

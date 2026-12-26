@@ -104,7 +104,7 @@ export default function HowPage() {
               Pick a route
             </Link>
             <Link
-              href="/create/draw?new=1"
+              href="/create/draw"
               className="font-bebas text-sm tracking-[0.14em] text-pace-blue underline-offset-4 hover:underline"
             >
               Or draw it yourself, in 5 cities

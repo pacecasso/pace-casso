@@ -147,6 +147,26 @@ test.describe("smoke", () => {
     await expect(page.locator("#city-picker")).toBeVisible();
   });
 
+  test("a drawing is still there after leaving, until Start over", async ({ page }) => {
+    await page.goto("/create/draw");
+    await page.getByRole("button", { name: /^Draw in/ }).click({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Freehand", exact: true }).click();
+    const map = (await page.locator(".leaflet-container").boundingBox())!;
+    await page.mouse.move(map.x + map.width * 0.5, map.y + map.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(map.x + map.width * 0.7, map.y + map.height * 0.7, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator(".pace-otg-point")).toHaveCount(2);
+    await page.goto("/");
+    await page.goto("/create");
+    await page.getByRole("link", { name: /^Draw / }).click();
+    await expect(page.locator(".pace-otg-point")).toHaveCount(2, { timeout: 30_000 });
+    await page.getByRole("button", { name: /start over/i }).first().click();
+    await page.getByRole("button", { name: /^Draw in/ }).click();
+    await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".pace-otg-point")).toHaveCount(0);
+  });
+
   test("ready-made shapes are still there", async ({ page }) => {
     await page.goto("/create/draw");
     await page.getByRole("button", { name: /ready-made shape/ }).click({ timeout: 30_000 });

@@ -96,6 +96,8 @@ export type TapRouteResult = {
 type Props = {
   defaultCenter: [number, number];
   initialRoute?: TapRouteState | null;
+  /** Every edit, so the drawing survives leaving the page. */
+  onRouteChange?: (route: TapRouteState) => void;
   onBack: () => void;
   onSwitchToSketch?: () => void;
   onComplete: (r: TapRouteResult) => void;
@@ -104,6 +106,7 @@ type Props = {
 export default function StepTapRoute({
   defaultCenter,
   initialRoute,
+  onRouteChange,
   onBack,
   onSwitchToSketch,
   onComplete,
@@ -163,6 +166,7 @@ export default function StepTapRoute({
   const menuClosedAtRef = useRef(0);
   const routeRef = useRef(route);
   routeRef.current = route;
+  useEffect(() => onRouteChange?.(route), [onRouteChange, route]);
 
   const commit = useCallback((next: TapRouteState) => {
     const cur = routeRef.current;
@@ -241,19 +245,20 @@ export default function StepTapRoute({
 
   // Reopening a saved route: frame it once the map exists.
   const didInitialFit = useRef(false);
+  const [reopened] = useState(() => joinLegs(assembleLegs(initialRoute ?? EMPTY_TAP_ROUTE, new Map())));
   const handleMapReady = useCallback(
     (m: LeafletMap) => {
       mapRef.current = m;
-      if (!didInitialFit.current && (initialRoute?.points.length ?? 0) >= 2) {
+      if (!didInitialFit.current && reopened.length >= 2) {
         didInitialFit.current = true;
-        m.fitBounds(initialRoute!.points.map(([a, b]) => [a, b] as [number, number]), {
+        m.fitBounds(reopened.map(([a, b]) => [a, b] as [number, number]), {
           padding: [60, 60],
           maxZoom: 17,
           animate: false,
         });
       }
     },
-    [initialRoute],
+    [reopened],
   );
 
   const locate = useCallback(() => {

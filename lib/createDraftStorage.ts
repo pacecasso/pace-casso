@@ -1,4 +1,5 @@
 import type { RouteLineString } from "./routeTypes";
+import type { LegMode, TapRouteState } from "./tapRoute";
 import type { CityPreset } from "./cityPresets";
 import { CITY_PRESETS, DEFAULT_CITY_ID } from "./cityPresets";
 
@@ -12,6 +13,14 @@ export type AnchorLocationDraft = {
   connectorSegmentIndices?: number[];
   preferredSnappedRoute?: RouteLineString;
 };
+
+/** What someone drew by hand in one city, with each of the two drawing tools. */
+export type CityDrawing = {
+  tap?: TapRouteState;
+  sketch?: [number, number][][];
+};
+/** City id -> drawing, so looking at another city never costs you your work. */
+export type Drawings = Record<string, CityDrawing>;
 
 export type CreateDraftV1 = {
   version: 1;
@@ -29,6 +38,9 @@ export type CreateDraftV1 = {
    *  auto-placement still works after a page refresh. Skipped if too large to
    *  fit localStorage comfortably. */
   uploadedImageBase64: string | null;
+  drawings?: Drawings;
+  /** Which drawing tool was open. */
+  freehandStyle?: "tap" | "sketch";
 };
 
 /** Cap in characters (~1 MB). localStorage quota is typically 5 MB per origin,
@@ -74,6 +86,37 @@ function sanitizeRoute(value: unknown): RouteLineString | null {
       route.preserveBlockWaypoints === true ? true : undefined,
     verified: route.verified === true ? true : undefined,
   };
+}
+
+function sanitizeLegMode(m: unknown): LegMode | null {
+  if (m === "streets" || m === "straight") return m;
+  const drawn = (m as { drawn?: unknown } | null)?.drawn;
+  return Array.isArray(drawn) && drawn.every(isValidLatLng) ? { drawn } : null;
+}
+
+function sanitizeDrawings(value: unknown): Drawings {
+  const out: Drawings = {};
+  if (!value || typeof value !== "object") return out;
+  for (const [cityId, raw] of Object.entries(value)) {
+    if (!CITY_PRESETS[cityId] || !raw || typeof raw !== "object") continue;
+    const { tap, sketch } = raw as { tap?: Partial<TapRouteState>; sketch?: unknown };
+    const drawing: CityDrawing = {};
+    if (tap && Array.isArray(tap.points) && tap.points.length && tap.points.every(isValidLatLng)) {
+      const modes = Array.isArray(tap.modes) ? tap.modes.map(sanitizeLegMode) : [];
+      if (modes.length === tap.points.length - 1 && modes.every((m) => m !== null)) {
+        drawing.tap = { points: tap.points, modes: modes as LegMode[] };
+      }
+    }
+    if (Array.isArray(sketch) && sketch.length && sketch.every((s) => Array.isArray(s) && s.length && s.every(isValidLatLng))) {
+      drawing.sketch = sketch as [number, number][][];
+    }
+    if (drawing.tap || drawing.sketch) out[cityId] = drawing;
+  }
+  return out;
+}
+
+export function hasDrawing(drawings: Drawings | undefined): boolean {
+  return Object.values(drawings ?? {}).some((d) => d.tap?.points.length || d.sketch?.length);
 }
 
 function validConnectorSegmentIndices(
@@ -149,6 +192,8 @@ export function loadCreateDraft(): CreateDraftV1 | null {
         d.uploadedImageBase64.length <= MAX_PERSISTED_IMAGE_CHARS * 1.2
           ? d.uploadedImageBase64
           : null,
+      drawings: sanitizeDrawings(d.drawings),
+      freehandStyle: d.freehandStyle === "sketch" ? "sketch" : "tap",
     };
   } catch {
     return null;
