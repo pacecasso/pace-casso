@@ -2,6 +2,7 @@
 export const SOCIAL_LINKS: { label: string; href: string }[] = [
   { label: "Instagram", href: "https://www.instagram.com/pacecasso/" },
   { label: "Facebook", href: "https://www.facebook.com/pacecasso" },
+  { label: "TikTok", href: "https://www.tiktok.com/@pacecasso" },
 ];
 
 /** Handle for share copy (no @ required in env). */
