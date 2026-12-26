@@ -12,7 +12,7 @@
  * it has already routed and a late fetch can never overwrite a newer edit.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Map as LeafletMap, LeafletMouseEvent } from "leaflet";
 import { fetchMapboxWalkingDirectionsJson } from "../lib/mapboxClient";
@@ -166,7 +166,8 @@ export default function StepTapRoute({
   const menuClosedAtRef = useRef(0);
   const routeRef = useRef(route);
   routeRef.current = route;
-  useEffect(() => onRouteChange?.(route), [onRouteChange, route]);
+  // layout effect: saved before the line is even on screen
+  useLayoutEffect(() => onRouteChange?.(route), [onRouteChange, route]);
 
   const commit = useCallback((next: TapRouteState) => {
     const cur = routeRef.current;

@@ -18,7 +18,9 @@ import { readyRouteToLine } from "../lib/readyToRunRouteLibrary";
 import { safeRouteDistanceMeters } from "../lib/routeExport";
 import {
   clearCreateDraft,
+  draftForDrawing,
   hasDrawing,
+  isPickedShape,
   cityPresetFromDraftId,
   loadCreateDraft,
   reconcileDraft,
@@ -159,12 +161,21 @@ export default function WorkflowController() {
   const [editedRoute, setEditedRoute] = useState<RouteLineString | null>(null);
   const [finalRoute, setFinalRoute] = useState<RouteLineString | null>(null);
   const [draftHydrated, setDraftHydrated] = useState(false);
+  /** DRAW pressed with a picked shape saved: leave it saved until they really draw. */
+  const keepSavedShapeRef = useRef(false);
   const [showCreateIntro, setShowCreateIntro] = useState(false);
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
 
 
   useLayoutEffect(() => {
-    const raw = loadCreateDraft();
+    const saved = loadCreateDraft();
+    // ?draw=1 is the DRAW button (?new=1 in older links); a plain reload
+    // reopens exactly what was on screen.
+    const params = new URLSearchParams(window.location.search);
+    const pressedDraw = params.has("draw") || params.has("new");
+    if (pressedDraw) window.history.replaceState(null, "", "/create/draw");
+    keepSavedShapeRef.current = pressedDraw && isPickedShape(saved);
+    const raw = pressedDraw ? draftForDrawing(saved) : saved;
     setDrawings(raw?.drawings ?? {});
     setFreehandStyle(raw?.freehandStyle ?? "tap");
     // Photo routes are made on /draw now. A saved draft still sitting in the
@@ -227,10 +238,12 @@ export default function WorkflowController() {
     setShowCreateIntro(false);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!draftHydrated) return;
-    // Right away, not after a pause: tapping Home straight after a line
-    // must not lose that line.
+    if (currentStep > 0) keepSavedShapeRef.current = false;
+    if (keepSavedShapeRef.current) return;
+    // Right away (a layout effect, no pause): tapping Home straight after a
+    // line must not lose that line.
     const hasProgress =
       hasDrawing(drawings) ||
       currentStep > 0 ||

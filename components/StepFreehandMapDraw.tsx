@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { LatLngExpression } from "leaflet";
 import { flattenStrokesForSnap } from "../lib/flattenFreehandStrokes";
@@ -99,7 +99,7 @@ export default function StepFreehandMapDraw({
   const [mode, setMode] = useState<"draw" | "pan">("pan");
   const [strokes, setStrokes] = useState<[number, number][][]>(initialStrokes ?? []);
   const strokingRef = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!strokingRef.current) onStrokesChange?.(strokes);
   }, [onStrokesChange, strokes]);
   const [railCollapsed, setRailCollapsed] = useState(false);

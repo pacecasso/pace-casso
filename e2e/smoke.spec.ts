@@ -172,6 +172,10 @@ test.describe("smoke", () => {
     await page.getByRole("button", { name: /ready-made shape/ }).click({ timeout: 30_000 });
     await expect(page.getByText("Ready-to-run artwork")).toBeVisible();
     await expect(page.getByText("Starter shapes")).toBeVisible();
+    // having looked at them, DRAW still means drawing
+    await page.goto("/create");
+    await page.getByRole("link", { name: /^Draw / }).click();
+    await expect(page.locator("#city-picker")).toBeVisible({ timeout: 30_000 });
   });
 
   test("help page loads", async ({ page }) => {

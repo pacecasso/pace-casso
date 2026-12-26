@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {
   clearCreateDraft,
+  draftForDrawing,
+  isPickedShape,
+  type CreateDraftV1,
   hasDrawing,
   type Drawings,
   loadCreateDraft,
@@ -239,6 +242,20 @@ saveCreateDraft({ ...plain, drawings: { manhattan: { tap: { points: [[40.78, -73
 assert.deepEqual(loadCreateDraft()?.drawings, {});
 saveCreateDraft(plain);
 assert.deepEqual(loadCreateDraft()?.drawings, {}, "drafts saved before this still open");
+
+// the DRAW button opens drawing, never the list of ready-made shapes
+const opened = (d: Partial<CreateDraftV1>) => {
+  saveCreateDraft({ ...plain, ...d });
+  const o = draftForDrawing(loadCreateDraft())!;
+  return [o.currentStep, o.sourceKind, o.selectedCityId];
+};
+assert.equal(draftForDrawing(null), null);
+assert.deepEqual(opened({ currentStep: 1, sourceKind: null }), [0, null, "manhattan"], "was on the shape list");
+assert.deepEqual(opened({ currentStep: 1, sourceKind: null, drawings }), [2, "freehand", "manhattan"]);
+assert.deepEqual(opened({ currentStep: 0, sourceKind: null, selectedCityId: "dc", drawings: { chicago: drawings.chicago! } }), [2, "freehand", "chicago"]);
+assert.deepEqual(opened({ currentStep: 4, sourceKind: "image", drawings }), [0, null, "manhattan"], "a picked shape is not a drawing");
+assert.equal(isPickedShape(loadCreateDraft()), true);
+assert.deepEqual(opened({ currentStep: 2, drawings }), [2, "freehand", "manhattan"]);
 
 clearCreateDraft();
 assert.equal(loadCreateDraft(), null);

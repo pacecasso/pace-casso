@@ -119,6 +119,39 @@ export function hasDrawing(drawings: Drawings | undefined): boolean {
   return Object.values(drawings ?? {}).some((d) => d.tap?.points.length || d.sketch?.length);
 }
 
+/** A ready-made route or starter shape somebody opened, past the picking. */
+export function isPickedShape(d: CreateDraftV1 | null): boolean {
+  return d?.sourceKind === "image" && d.currentStep >= 4;
+}
+
+/**
+ * What the DRAW button opens. Always drawing: your own drawing if there is
+ * one, else the city list. Never the list of ready-made shapes, nor a shape
+ * picked from it, just because that was open last.
+ */
+export function draftForDrawing(d: CreateDraftV1 | null): CreateDraftV1 | null {
+  if (!d || d.sourceKind === "freehand") return d;
+  const blank: CreateDraftV1 = {
+    ...d,
+    currentStep: 0,
+    sourceKind: null,
+    contourCoordinates: null,
+    sketchApproved: false,
+    anchorLocation: null,
+    snappedRoute: null,
+    editedRoute: null,
+    finalRoute: null,
+    uploadedImageBase64: null,
+  };
+  // the picked shape is still saved; stop at the city list, so a tap on DRAW
+  // alone does not replace it
+  if (isPickedShape(d)) return blank;
+  const drawn = (id: string) => hasDrawing({ [id]: d.drawings?.[id] ?? {} });
+  const city = drawn(d.selectedCityId) ? d.selectedCityId : Object.keys(d.drawings ?? {}).find(drawn);
+  if (!city) return blank;
+  return { ...blank, currentStep: 2, sourceKind: "freehand", sketchApproved: true, selectedCityId: city };
+}
+
 function validConnectorSegmentIndices(
   value: unknown,
   anchorCount: number,

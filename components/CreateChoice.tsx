@@ -3,7 +3,7 @@
 import { ImageIcon, PencilLine } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { hasDrawing, loadCreateDraft } from "../lib/createDraftStorage";
+import { hasDrawing, isPickedShape, loadCreateDraft } from "../lib/createDraftStorage";
 
 const CARD =
   "pace-card-editorial group flex flex-row items-center gap-4 p-5 text-left shadow-sm transition hover:border-pace-yellow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pace-yellow focus-visible:ring-offset-2 active:scale-[0.99] sm:flex-col sm:p-8 sm:text-center";
@@ -13,9 +13,11 @@ const ICON =
 export default function CreateChoice() {
   // DRAW reopens whatever was left there; only "Start over" clears it
   const [unfinished, setUnfinished] = useState(false);
+  const [pickedShape, setPickedShape] = useState(false);
   useEffect(() => {
     const draft = loadCreateDraft();
-    setUnfinished((draft?.currentStep ?? 0) >= 4 || hasDrawing(draft?.drawings));
+    setPickedShape(isPickedShape(draft));
+    setUnfinished(hasDrawing(draft?.drawings) || (draft?.sourceKind === "freehand" && draft.currentStep >= 4));
   }, []);
 
   return (
@@ -34,7 +36,7 @@ export default function CreateChoice() {
             <span className="mt-1 block text-sm text-pace-muted">A logo or any picture. We put it on the streets. New York City only for now.</span>
           </span>
         </Link>
-        <Link href="/create/draw" className={CARD}>
+        <Link href="/create/draw?draw=1" className={CARD}>
           <span className={ICON}>
             <PencilLine className="h-6 w-6" aria-hidden />
           </span>
@@ -44,6 +46,13 @@ export default function CreateChoice() {
           </span>
         </Link>
       </div>
+      {pickedShape ? (
+        <p className="mt-6 text-center text-sm">
+          <Link href="/create/draw" className="pace-tap font-semibold text-pace-blue underline underline-offset-2">
+            Back to the shape you picked →
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }
